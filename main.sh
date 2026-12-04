@@ -1,5 +1,8 @@
 #!/bin/bash
 
+source ./delete/main.sh
+
+DATA_DIR=~/Desktop/shell-data
 case $1 in
     --create)
         # placeholder
@@ -7,8 +10,8 @@ case $1 in
     ;;
     
     --delete)
-        # maybe check command shape here, if bad throw simple echo and return
-        echo delete
+        # verification for command: length
+        delete "${@:2}"
     ;;
 
     *)
