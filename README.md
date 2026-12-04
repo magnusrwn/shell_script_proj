@@ -7,3 +7,4 @@
   - importance: input, nullable
   - due_date: ipnut, nullable
   - repeat: input, not null
+  - tags: input nullable
