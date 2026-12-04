@@ -14,6 +14,10 @@ case $1 in
         delete "${@:2}"
     ;;
 
+    --update)
+        update "${@:2}"
+    ;;
+
     *)
         echo Please ipnut a valid command. Run '--help' to see a list of valid commands
     ;;
