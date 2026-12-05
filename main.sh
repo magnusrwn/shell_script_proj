@@ -1,6 +1,7 @@
 #!/bin/bash
 
 source ./delete/main.sh
+source ./update/main.sh
 
 DATA_DIR=~/Desktop/shell-data
 case $1 in

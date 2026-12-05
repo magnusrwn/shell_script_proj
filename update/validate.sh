@@ -1,53 +1,53 @@
 function validate_date(){
+    # TODO: improve validation scope durastically
+
     # length always 10
-    if [ 
-        [ ${#1} -ne 10 ] ||
-        [ ${1:8} -gt 31 ] ||
-        [ ${1:5:2} -gt 12 ] ||
-    ]; then
-        exit 1
+    # '10#...' makes '09' parse as 9. If not here it would say invalid
+    if [[ ${#1} -ne 10 ]] || (( 10#${1:8} > 31 )) || (( 10#${1:5:2} > 12 )); then
+        return 1
     else
-        exit 0
+        return 0
     fi
     
 }
 
 function validate_name(){
     # condition then raise
-    if [[ "${#1}" -gt 20]]; then
-        exit 1
+    if [[ "${#1}" -gt 20 ]] || [[ -z $1 ]]; then
+        return 1
     else
-        exit 0
+        return 0
     fi
 }
 
 function validate_priority(){
-    local ALLOWED_PRIORITIES="highmediumlow"
-    if [[ "$1" != *"$ALLOWED_PRIORITIES"* ]]; then
-        exit 1
+    if [[ "$1" =~ ^(high|medium|low)$ ]]; then
+        return 0
     else
-        exit 0
+        return 1
     fi
 }
 
 function validate_repeat(){
-    local ALLOWED_REPEATS="neverdailyweeklymonthly"
-    if [[ "$1" != *"$ALLOWED_REPEATS"* ]]; then
-        exit 1
+    if [[ "$1" =~ ^(never|daily|weekly|monthly)$ ]]; then
+        return 0
     else
-        exit 0
+        return 1
     fi
 }
 
 function validate_tags(){
     local MAX_TAGS=5
 
-    if [[ grep -o ":" <<< "$1" | wc -l  -gt 5 ]]; then
-        echo xyz
+    if (( $(grep -o "," <<< "$1" | wc -l) >= MAX_TAGS )); then
+        return 1
+    else
+        return 0
     fi
 }
 
 function validate_delegator(){
+    echo VAR TWO PASSED: $2
     case $2 in
         1)
             validate_name "${1}"
@@ -69,6 +69,7 @@ function validate_delegator(){
         ;;
         *)
             echo safety. Iteratoin ended for update of an item
+            return 1
         ;;
     esac
 }
