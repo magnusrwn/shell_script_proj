@@ -1,6 +1,7 @@
 #!/bin/bash
 
 source ./delete/main.sh
+source ./update/main.sh
 
 DATA_DIR=~/Desktop/shell-data
 case $1 in
@@ -12,6 +13,10 @@ case $1 in
     --delete)
         # verification for command: length
         delete "${@:2}"
+    ;;
+
+    --update)
+        update "${@:2}"
     ;;
 
     *)

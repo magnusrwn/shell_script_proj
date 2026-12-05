@@ -2,11 +2,10 @@ function delete(){
     # assume shape passed in:
     # -l  <file_name> -t <task_id>
     
-    FILE_PATH="$DATA_DIR/$2"
+    local FILE_PATH="$DATA_DIR/$2"
     if [[ -f "$FILE_PATH" && $1 == "-l" ]]; then
         if [[ $# == 4 && $3 == "-t" ]]; then
-            TODO_TASK_ID=$4
-
+            local TODO_TASK_ID=$4
             if grep -q ^$TODO_TASK_ID $FILE_PATH; then
                 grep -v ^$TODO_TASK_ID $FILE_PATH > $DATA_DIR/temp.txt
                 mv $DATA_DIR/temp.txt $FILE_PATH
@@ -26,6 +25,6 @@ function delete(){
             echo please ipnut a valid command. Run '--help' to see a list of valid commands
         fi
     else
-        echo No file exists at "$FILE_PATH". Exit code $?
+        echo no file exists at "$FILE_PATH". Exit code $?
     fi
 }
