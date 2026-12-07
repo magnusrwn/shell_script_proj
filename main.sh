@@ -2,6 +2,7 @@
 
 source ./delete/main.sh
 source ./update/main.sh
+source ./scheduling.sh
 
 DATA_DIR=~/Desktop/shell-data
 case $1 in
@@ -17,6 +18,13 @@ case $1 in
 
     --update)
         update "${@:2}"
+    ;;
+
+    --search)
+        # 
+        sync_recurring
+
+        # Nairn: search func
     ;;
 
     *)
