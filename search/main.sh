@@ -1,6 +1,5 @@
 function search() {
-
-
+    
     # verification of >= 3 arguments
     if [ "$#" -lt 3 ]; then
         echo "Error: 3 arguments required"
@@ -80,38 +79,40 @@ function search() {
     # local variables to tell us if there is something found and its a match
     local found=0
     local match=0
-
-
+    
     # while loop to read file, splitting at ":", avoid backslash
     while IFS=':' read -r id name importance due_date repeat tags
     do
         match=0
+        
+        # normalise seach field to lowercase
+        keyword_lower=$(echo $keyword | tr '[:upper:]' '[:lower:]')
+
 
         # searching for each field, returning a match
         case "$search_field" in
-
             -id)
-                if [[ "$id" == "$keyword" ]]; then
+                if [[ "$id" == "$keyword_lower" ]]; then
                     match=1
                 fi
                 ;;
 
             -name)
-                if [[ "${name,,}" == *"${keyword,,}"* ]]; then
+                if [[ "$name" == "$keyword_lower" ]]; then
                     match=1
                 fi
                 ;;
 
             -tag)
-                if [[ "${tags,,}" == *"${keyword,,}"* ]]; then # error
+                if [[ "$tags" == *"$keyword_lower"* ]]; then
                     match=1
                 fi
                 ;;
 
         esac
 
-
-        if [ "$match" -eq 1 ]; then                                   # checking match and print the to do, returning as found
+        # checking match and print the to do, returning as found
+        if [ "$match" -eq 1 ]; then
             echo "[$id] $name | $importance | $due_date | $repeat | $tags"
 
             found=1
@@ -119,8 +120,8 @@ function search() {
 
     done < "$list_file"
 
-
-    if [ "$found" -eq 0 ]; then                                       # statment for if nothing has been found
+    # statment for if nothing has been found
+    if [ "$found" -eq 0 ]; then
         echo "No matches for '$keyword' using $search_field"
         echo "Check input is valid"
         return 1
