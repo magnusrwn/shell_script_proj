@@ -1,53 +1,63 @@
-function search_todo() {
-    # shape: '-l <list_name> -name||-date||-tag <keyword>'
-    
+function search() {
+
+
+    # verification of >= 3 arguments
+    if [ "$#" -lt 3 ]; then
+        echo "Error: 3 arguments required"
+        return 1
+    fi
+
     # validating -l as first argument
     if [ "$1" != "-l" ]; then
         echo "Error: Expected -l followed by a list file."
         return 1
     fi
- 
-    # Suggestion: assign vars after verifying that they exist (below)
+
     # variables, simillair to version 1
-    local list_file=$DATA_DIR/"$2" # assign after you know the length is 2
-    local search_field="$3" # assign after you know the length is 3
-    local keyword="$4" # assign after you know the length is 4
- 
+    local list_file="$DATA_DIR/$2"
+    local search_field="$3"
+
+
     # if the file doesnt exist, return error
     if [ ! -f "$list_file" ]; then
         echo "Error: List does not exist."
         return 1
     fi
-    
+
     # checking if the file is empty
     if [ ! -s "$list_file" ]; then
         echo "No todos found in this list"
         return 1
     fi
- 
+
+
     # handling all logic for -all
     if [[ "$search_field" == "-all" ]]; then
+
         # verifying for all 3 arguments
         if [ "$#" -ne 3 ]; then
             echo "Error: enter 3 arguments"
             return 1
         fi
- 
+
         while IFS=':' read -r id name importance due_date repeat tags
         do
             echo "[$id] $name | $importance | $due_date | $repeat | $tags"
- 
+
         done < "$list_file"
- 
+
         return 0
     fi
- 
+
+
     # if not -all, ask for 4 arguments
     if [ "$#" -ne 4 ]; then
         echo "Error: enter 4 arguments."
         return 1
     fi
- 
+
+    local keyword="$4"
+
     # case statment, validation for variables containing relevent flags
     case "$search_field" in
         -id|-name|-tag)
@@ -58,60 +68,63 @@ function search_todo() {
             return 1
             ;;
     esac
- 
+
+
     # has a search been provided if not, error
     if [ -z "$keyword" ]; then
         echo "Error: Enter a search value."
         return 1
     fi
- 
+
+
     # local variables to tell us if there is something found and its a match
     local found=0
     local match=0
- 
+
+
     # while loop to read file, splitting at ":", avoid backslash
     while IFS=':' read -r id name importance due_date repeat tags
     do
         match=0
- 
+
         # searching for each field, returning a match
         case "$search_field" in
- 
+
             -id)
                 if [[ "$id" == "$keyword" ]]; then
                     match=1
                 fi
                 ;;
- 
+
             -name)
                 if [[ "${name,,}" == *"${keyword,,}"* ]]; then
                     match=1
                 fi
                 ;;
- 
+
             -tag)
-                if [[ "${tags,,}" == *"${keyword,,}"* ]]; then
+                if [[ "${tags,,}" == *"${keyword,,}"* ]]; then # error
                     match=1
                 fi
                 ;;
- 
+
         esac
- 
-        # checking match and print the to do, returning as found
-        if [ "$match" -eq 1 ]; then
+
+
+        if [ "$match" -eq 1 ]; then                                   # checking match and print the to do, returning as found
             echo "[$id] $name | $importance | $due_date | $repeat | $tags"
- 
+
             found=1
         fi
- 
+
     done < "$list_file"
- 
-    # statment for if nothing has been found
-    if [ "$found" -eq 0 ]; then
+
+
+    if [ "$found" -eq 0 ]; then                                       # statment for if nothing has been found
         echo "No matches for '$keyword' using $search_field"
         echo "Check input is valid"
         return 1
     fi
- 
+
     return 0
 }

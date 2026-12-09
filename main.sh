@@ -21,7 +21,7 @@ case $1 in
     ;;
 
     --search)
-        search_todo "${@:2}"
+        search "${@:2}"
     ;;
 
     *)
