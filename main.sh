@@ -3,6 +3,7 @@
 source ./delete/main.sh
 source ./update/main.sh
 source ./create/main.sh
+source ./search/main.sh
 
 DATA_DIR=~/Desktop/shell-data
 case $1 in
@@ -17,6 +18,10 @@ case $1 in
 
     --update)
         update "${@:2}"
+    ;;
+
+    --search)
+        search "${@:2}"
     ;;
 
     *)
