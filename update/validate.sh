@@ -1,14 +1,12 @@
 function validate_date(){
-    # TODO: improve validation scope durastically
-
     # length always 10
     # '10#...' makes '09' parse as 9. If not here it would say invalid
-    if [[ ${#1} -ne 10 ]] || (( 10#${1:8} > 31 )) || (( 10#${1:5:2} > 12 )); then
+    # '2>/dev/null' hides potential mini errs (likely caused by blank spaces)
+    if [[ ${#1} -ne 10 ]] || (( 10#${1:8} > 31 )) || (( 10#${1:5:2} > 12 )) || [[ ! $(date -j -f "%Y-%m-%d" "$1" "+%Y-%m-%d" 2>/dev/null) == "$1" ]]; then
         return 1
     else
         return 0
     fi
-    
 }
 
 function validate_name(){
@@ -47,7 +45,7 @@ function validate_tags(){
 }
 
 function validate_delegator(){
-    echo VAR TWO PASSED: $2
+    echo CHECKING: $2
     case $2 in
         1)
             validate_name "${1}"
