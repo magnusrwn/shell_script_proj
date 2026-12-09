@@ -45,7 +45,6 @@ function validate_tags(){
 }
 
 function validate_delegator(){
-    echo CHECKING: $2
     case $2 in
         1)
             validate_name "${1}"

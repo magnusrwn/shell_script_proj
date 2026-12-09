@@ -12,19 +12,20 @@ function delete(){
                 echo successfully removed task $TODO_TASK_ID from $2
             else
                 echo could not locate task $TODO_TASK_ID in $2
+                echo please make sure you are slection by id. This is to ensure accuracy
             fi
         
         elif [[ $# == 2 ]]; then
             rm "$FILE_PATH"
             if [[ $? -eq 0 ]]; then
-                echo deleted $2. Exit code $?
+                echo deleted $2.
             else
-                echo failed to delete $FILE_PATH. Exit code $?
+                echo failed to delete $FILE_PATH
             fi
         else
             echo please ipnut a valid command. Run '--help' to see a list of valid commands
         fi
     else
-        echo no file exists at "$FILE_PATH". Exit code $?
+        echo no file exists at "$FILE_PATH"
     fi
 }
