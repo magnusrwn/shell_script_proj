@@ -2,13 +2,13 @@
 
 source ./delete/main.sh
 source ./update/main.sh
+source ./create/main.sh
 source ./search/main.sh
 
 DATA_DIR=~/Desktop/shell-data
 case $1 in
     --create)
-        # placeholder
-        echo create
+        create "${@:2}"
     ;;
     
     --delete)

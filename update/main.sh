@@ -24,8 +24,7 @@ function update(){
     # say that it is found, ask for input ofthe whole object again
     echo found task $4. Please input your desired overwrite. To see the inputs of a todo item, enter 'type'
 
-    local LOOP=1
-    while [ $LOOP == 1 ]
+    while true
     do
         read -p "please enter your updated todo item: " NEW_OBJECT
         if [[ $NEW_OBJECT == "exit" ]]; then
@@ -34,17 +33,16 @@ function update(){
         elif [[ $NEW_OBJECT == "type" ]]; then
             echo
             echo === Todo item format ===
-            echo item_name: string, not null
-            echo 'importance: string, literal["high", "medium", "low"]'
-            echo 'due_date: string ("YYYY-MM-DD")'
-            echo 'repeat: string, literal["never", "daily", "weekly", "monthly"]'
-            echo tags: string, seperated by ','
+            echo "item_name:    string, not null, no spaces (use '-' or '_' as spaces)"
+            echo 'importance:   string, literal["high", "medium", "low"]'
+            echo 'due_date:     string ("YYYY-MM-DD")'
+            echo 'repeat:       string, literal["never", "daily", "weekly", "monthly"]'
+            echo tags:          string, seperated by ','
             echo
             echo input your changes in the following format and order:
             echo item_name:importance:due_date:repeat:tags
             echo
             echo for example: task_1:low:2026-12-25:never:christmas, holiday, gifts, family
-            echo
             echo
         else
             # convert to an array, splitting on colon
@@ -70,8 +68,7 @@ function update(){
             local NEW_LINE=$TODO_TASK_ID:$NEW_OBJECT
 
             # line number to switch
-            local N
-            N=$(grep -n "^$TODO_TASK_ID:" "$FILE_PATH" | head -1 | cut -d":" -f1)
+            local N=$(grep -n "^$TODO_TASK_ID:" "$FILE_PATH" | head -1 | cut -d":" -f1)
 
             # make a temp file, use awk, and swap
             # you cant change directly as doing awk "..." x.txt > x.txt empties the first file before the move starts.
