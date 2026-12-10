@@ -1,13 +1,13 @@
 function filter_search() {
     # task status
-    if [[ -n ${SEARCH["task_status"]} ]]; then
+    if [[ -n ${SEARCH["status"]} ]]; then
         # make a disposable temp to replace the old temp
         TMP_TMP=$(mktemp)
 
         # search lines and remove those which are not matching this status
         while IFS=':' read -r id file name importance due_date repeat tags status
         do
-            if [[ "$status" == ${SEARCH['task_status']} ]]; then
+            if [[ "$status" == ${SEARCH['status']} ]]; then
                 echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
             fi
         done < "$TMP"

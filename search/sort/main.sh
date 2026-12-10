@@ -12,7 +12,7 @@ function sort_search(){
 
         # temp for sorted number conversion
         TMP_SORTED_CONVERTED_IMPORTANCE=$(mktemp)
-        sort -t ':' -k4 "$TMP_CONVERTED_IMPORTANCE" > "$TMP_SORTED_CONVERTED_IMPORTANCE"
+        sort -t ':' -k4,4n "$TMP_CONVERTED_IMPORTANCE" > "$TMP_SORTED_CONVERTED_IMPORTANCE"
 
         # clean instnatly
         rm $TMP_CONVERTED_IMPORTANCE
@@ -29,7 +29,7 @@ function sort_search(){
 
         # make main (working) temp
         cat $TMP_TMP > $TMP && rm $TMP_TMP
-    elif [[ ${SEARCH["order_by"]} == "due_date" ]]; then
+    elif [[ ${SEARCH["order_by"]} == "date" ]]; then
         # sort via date... (earliest soonest)
         
         # quickly make:YYYY-MM-DD: go to -:YYYY-MM-DD-: and then back to regular

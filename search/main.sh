@@ -6,11 +6,9 @@ function search_func() {
     # make a temp file to store all the search output
     TMP=$(mktemp)
 
-    # archinve path
-    # if [[  ]]
 
     # handling all logic for all todos from all files
-    if [[ ${SEARCH["file"]} == "$DATA_DIR/" ]]; then
+    if [[ ${SEARCH["file"]} != *".txt" ]]; then
         # efficiently checking if dir is empty
         if ! compgen -G $DATA_DIR/ >/dev/null; then
             echo "no todo lists found!"
@@ -20,19 +18,19 @@ function search_func() {
         # read the files and put output to temp
         for f in $(ls $DATA_DIR/*.txt) ;
         do
-            while IFS=':' read -r id name importance due_date repeat tags
+            while IFS=':' read -r id file name importance due_date repeat tags status
             do
-                echo "$id:$f:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP
+                echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP
             done < "$f"
         done
     fi
 
     # handling all logic for all todos from one file
     # we know the file already exists if assigned
-    if [[ ${SEARCH["file"]} != "$DATA_DIR/" ]]; then
-        while IFS=':' read -r id name importance due_date repeat tags
+    if [[ ${SEARCH["file"]} == *".txt" ]]; then
+        while IFS=':' read -r id file name importance due_date repeat tags status
         do
-            echo "$id:$f:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP
+            echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP
         done < "${SEARCH['file']}"
     fi
 
@@ -49,12 +47,13 @@ function search_func() {
     if [[ ! -s "$TMP" ]]; then
         echo "No matches found"
         raise_input_error
+        return 1
     fi
     
     # while loop to read file, splitting at ":", avoid backslash
-    while IFS=':' read -r id file name importance due_date repeat tags status
+    while IFS=':' read -r id file name importance date repeat tags status
     do
-        echo "[$id] $f | $name | $importance | $due_date | $repeat | $tags | $status"
+        echo "[$id] | $name | $importance | $date | $repeat | [$tags] | $status"
     done < "$TMP"
 
     # clean the temp file
