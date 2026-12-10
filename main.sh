@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# exit when we catch err
+# exit when we catch err (return blocks stop code execution)
 set -e
 
 source ./delete/main.sh
@@ -8,7 +8,7 @@ source ./update/main.sh
 source ./create/main.sh
 source ./search/main.sh
 
-# helper function to save re-writing err
+# helper function to save re-writing err msg
 function raise_input_error(){
     echo ensure you follow options with correct values
     echo run '--help' to see commands
@@ -20,13 +20,23 @@ ARCHIVE_DIR=~/Desktop/archive-shell-data
 
 declare -A CREATE=(
     ["file"]="$DATA_DIR/"
-
     ["name"]=""
     ["importance"]="low"
     ["date"]=$(date +%Y-%m-%d)
     ["repeat"]="never"
     ["tags"]=""
     ["status"]="ok"
+)
+
+declare -A UPDATE=(
+    ["id"]="" # need here for update function, thoguh not accessable/ in use for create
+    ["file"]="$DATA_DIR/"
+    ["name"]=""
+    ["importance"]=""
+    ["date"]=""
+    ["repeat"]=
+    ["tags"]=""
+    ["status"]=""
 )
 
 # associative array to hold all values passed in for a search
@@ -164,8 +174,120 @@ case $1 in
     ;;
 
     --update)
-    # change to command only
-        update "${@:2}"
+        # keep count of index, starting at 2
+        arg_counter=2
+        # for all commands after 'search'
+        for i in "${@:2}"
+        do
+            if [[ "${i::2}" != "--"* ]]; then
+                arg_counter=$((arg_counter + 1))
+                continue
+            else
+                # increment arg counter to stay as the var ahead of i
+                arg_counter=$((arg_counter + 1))
+                
+                # now we have an option that states what the next value is
+                # put it throgh the if's to build the search
+                keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
+
+                # make sure target file exists
+                if [[ $i == "--list" ]];then
+                    if [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
+                        echo no list named $keyword exists.
+                        raise_input_error
+                        return 1
+                    # make sure target file not empty
+                    elif [[ ! -s  $DATA_DIR/$keyword ]]; then
+                        echo file $i is empty.
+                        raise_input_error
+                        return 1
+                    else
+                        UPDATE["file"]=$DATA_DIR/$keyword
+                    fi
+                fi
+
+                # validate the passed in id
+                if [[ $i == "--id" ]];then
+                    grep -q ^$keyword: ${UPDATE["file"]}
+                    if [[ $? -ne 0 ]]; then
+                        echo could not find id $i in ${UPDATE["file"]}
+                        echo make row with the specified id exists and that you have passed '--file' BEFORE '--id'
+                        return 1
+                    else
+                        echo found todo $keyword
+                        echo
+                        UPDATE["id"]=$keyword
+                    fi
+                fi
+
+                # ===== verify the other possible items in update =====
+
+                # get importance
+                if [[ $i == "--importance" ]];then
+                    # ensure impotance is either low, medium or high
+                    case "$keyword" in
+                        low|medium|high)
+                            UPDATE["importance"]=$keyword
+                        ;;
+                        *)
+                            echo ensure you set the importance level of your task!
+                            raise_input_error
+                            return 1
+                        ;;
+                    esac
+                fi
+
+                # get date
+                if [[ $i == "--date" ]];then
+                    # validate date
+                    if [[ ${#keyword} -ne 10 ]] || (( 10#${keyword:8} > 31 )) || (( 10#${keyword:5:2} > 12 )) || [[ ! $(date -j -f "%Y-%m-%d" "$keyword" "+%Y-%m-%d" 2>/dev/null) == "$keyword" ]]; then
+                        echo bad date
+                        raise_input_error
+                        return 1
+                    else
+                        UPDATE["date"]=$keyword
+                    fi
+                fi
+
+                # get repeat
+                if [[ $i == "--repeat" ]];then
+                    # ensure impotance is either low, medium or high
+                    case "$keyword" in
+                        daily|weekly|monthly|never)
+                            UPDATE["repeat"]=$keyword
+                        ;;
+                        *)
+                            raise_input_error
+                            return 1
+                        ;;
+                    esac
+                fi
+
+                # get tags
+                if [[ $i == "--tags" ]];then
+                    # ensureing the following is not another option
+                    if [[ $keyword == "--"* ]]; then
+                        raise_input_error
+                        return 1
+                    else
+                        UPDATE["tags"]=$keyword
+                    fi
+                fi
+
+                # get name
+                if [[ $i == "--name" ]]; then
+                    # if it is empty, raie err. (usually empty when value not passed)
+                    # if i sanother option rasie error
+                    if [[ $keyword == "" ]] || [[ $keyword == "--"* ]]; then
+                        raise_input_error
+                        return 1
+                    else
+                        UPDATE["name"]=$keyword
+                    fi
+                fi
+            fi
+        done
+        update
     ;;
 
     --search)
@@ -182,8 +304,8 @@ case $1 in
             
             # case of '--archive' which has no value following it
             elif [[ $i == "--archive" ]]; then
-                # check syntax
                 SEARCH["archive"]=true
+                echo TODO: archive searching
             
             else
                 # increment arg counter to stay as the var ahead of i
@@ -287,7 +409,9 @@ case $1 in
         search_func
         # =====
     ;;
-
+    --help)
+        echo helper cmd
+    ;;
     *)
         echo error reading input. Run '--help' to see all commands
         return 1
