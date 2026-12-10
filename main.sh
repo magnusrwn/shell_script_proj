@@ -39,7 +39,11 @@ declare -A UPDATE=(
     ["status"]=""
 )
 
-# associative array to hold all values passed in for a search
+declare -A DELETE=(
+    ["id"]=""
+    ["file"]="$DATA_DIR/"
+)
+
 declare -A SEARCH=(
     # default to all files being read
     # validate by: checking ending in .txt if not equal to DATA_DIR, 
@@ -170,7 +174,54 @@ case $1 in
     ;;
     
     --delete)
-        delete "${@:2}"
+        # keep count of index, starting at 2
+        arg_counter=2
+        # for all commands after 'search'
+        for i in "${@:2}"
+        do
+            if [[ "${i::2}" != "--"* ]]; then
+                arg_counter=$((arg_counter + 1))
+                continue
+            else
+                # increment arg counter to stay as the var ahead of i
+                arg_counter=$((arg_counter + 1))
+                
+                # now we have an option that states what the next value is
+                # put it throgh the if's to build the search
+                keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
+
+                # make sure target file exists
+                if [[ $i == "--list" ]];then
+                    if [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
+                        echo no list named $keyword exists.
+                        raise_input_error
+                        return 1
+                    # make sure target file not empty
+                    elif [[ ! -s  $DATA_DIR/$keyword ]]; then
+                        echo file $i is empty.
+                        raise_input_error
+                        return 1
+                    else
+                        DELETE["file"]=$DATA_DIR/$keyword
+                    fi
+                fi
+
+                # validate the passed in id
+                if [[ $i == "--id" ]];then
+                    grep -q ^$keyword: ${DELETE["file"]}
+                    if [[ $? -ne 0 ]]; then
+                        echo could not find id $i in ${DELETE["file"]}
+                        echo make row with the specified id exists and that you have passed '--file' BEFORE '--id'
+                        return 1
+                    else
+                        echo found todo $keyword
+                        echo
+                        DELETE["id"]=$keyword
+                    fi
+                fi
+            fi
+        done
+        delete
     ;;
 
     --update)

@@ -1,31 +1,23 @@
 function delete(){
-    # assume shape passed in:
-    # -l  <file_name> -t <task_id>
+    # file known to exist if here
+    # task known to exist if here
+    TMP=$(mktemp)
+    # if the command is passed with both id and address, then find the item
+    if [[ ${DELETE["id"]} ]] && [[ ${DELETE["file"]} ]]; then
+        grep -v ^${DELETE["id"]} ${DELETE["file"]} > $TMP
+        cat $TMP > ${DELETE["file"]}
+        echo successfully removed task ${DELETE["id"]} from ${DELETE["file"]}
+        return 0
     
-    local FILE_PATH="$DATA_DIR/$2"
-    if [[ -f "$FILE_PATH" && $1 == "-l" ]]; then
-        if [[ $# == 4 && $3 == "-t" ]]; then
-            local TODO_TASK_ID=$4
-            if grep -q ^$TODO_TASK_ID $FILE_PATH; then
-                grep -v ^$TODO_TASK_ID $FILE_PATH > $DATA_DIR/temp.txt
-                mv $DATA_DIR/temp.txt $FILE_PATH
-                echo successfully removed task $TODO_TASK_ID from $2
-            else
-                echo could not locate task $TODO_TASK_ID in $2
-                echo please make sure you are slection by id. This is to ensure accuracy
-            fi
-        
-        elif [[ $# == 2 ]]; then
-            rm "$FILE_PATH"
-            if [[ $? -eq 0 ]]; then
-                echo deleted $2.
-            else
-                echo failed to delete $FILE_PATH
-            fi
-        else
-            echo please ipnut a valid command. Run '--help' to see a list of valid commands
-        fi
+    # else if the command is just a file, then delete the whole file
+    elif [[ -z ${DELETE["id"]} ]] && [[ ${DELETE["file"]} ]]; then
+        rm ${DELETE["file"]}
+        echo removed list ${DELETE["file"]}
+        return 0
+    
     else
-        echo no file exists at "$FILE_PATH"
+        echo please input a task with a file, or a file
+        echo $raise_input_error
+        return 1
     fi
 }
