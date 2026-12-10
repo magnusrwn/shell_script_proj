@@ -9,22 +9,22 @@ week_start=$(date -d "monday this week" +%Y-%m-%d)
 week_end=$(date -d "monday this week +6 days" +%Y-%m-%d)
 TODAY_PLUS7=$(date -d "+1 week" +%Y-%m-%d)
 
-tasksdue_this_week () {
-
+function tasksdue_this_week () {
+# TODO check syntax here
+# LIKELY CHANGE : use ifs, however use approach from other files (split rows into all seperate vars, rather than an array, simply so the var name is already its actial vaue, rather than an var[index])
 echo "Tasks due this week"
-
 while IFS= read -r line; do ## reads from the file
 
 IFS= ':' read -r -a FIELDS <<< "$line" ## splits each individual line into an array
 
     if [[ "${FIELDS[3]}" >= "$week_start" && "${FIELDS[3]}" <= $week_end ]]; then ## accesses the due date field
-    printf '%s\n' "$line"
+        # if 
+        printf '%s\n' "$line"
     fi
 done < tasks.txt
-
 }
 
-tasksdue_today () {
+function tasksdue_today () {
 
 echo "Tasks due today"
 
@@ -39,7 +39,7 @@ done < tasks.txt
 
 }
 
-tasksdue_next7_days () {
+function tasksdue_next7_days () {
 
 echo "Tasks due in the next 7 days"
 

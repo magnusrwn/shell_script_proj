@@ -5,7 +5,7 @@
 
 ## In order to sort byu priority which is neither a numerical sort nor an alphabetical one we need to use 'an associative array'
 
-echo "You would like to view your to do list descending from high priority to low priority 
+echo "You would like to view your to do list descending from high priority to low priority"
 
 ## DELCARING THE ASSOCIATIVE ARRAY (NAME MUST BE DIFFERENT TO INDEXED ARRAY)
 

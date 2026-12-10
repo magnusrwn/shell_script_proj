@@ -1,5 +1,12 @@
 function search() {
+    # mock command(s):
+    # -l <file_name> -all
+    # -l <file_name> -tag[or others] <keyword>
+    # -l <file_name> -tag[or others] <keyword> -sort priority -reverse
     
+    # -l <file_name> -tag[or others] <keyword> -filter priority -reverse
+        # note that for filtering, each will need unique validation (e.g. -filter high-priority
+
     # verification of >= 3 arguments
     if [ "$#" -lt 3 ]; then
         echo "Error: 3 arguments required"
