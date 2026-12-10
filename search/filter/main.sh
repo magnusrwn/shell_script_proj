@@ -1,0 +1,61 @@
+function filter_search() {
+    # task status
+    if [[ -n ${SEARCH["task_status"]} ]]; then
+        # make a disposable temp to replace the old temp
+        TMP_TMP=$(mktemp)
+
+        # search lines and remove those which are not matching this status
+        while IFS=':' read -r id file name importance due_date repeat tags status
+        do
+            if [[ "$status" == ${SEARCH['task_status']} ]]; then
+                echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
+            fi
+        done < "$TMP"
+ 
+        cat $TMP_TMP > $TMP && rm $TMP_TMP
+    fi
+
+    # tag
+    if [[ -n ${SEARCH["tag"]} ]]; then
+        # make a disposable temp to replace the old temp
+        TMP_TMP=$(mktemp)
+
+        # search lines and remove those which do not have the tag
+        while IFS=':' read -r id file name importance due_date repeat tags status
+        do
+            if [[ $tags == *${SEARCH["tag"]}* ]]; then
+                echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
+            fi
+        done < "$TMP"
+        cat $TMP_TMP > $TMP && rm $TMP_TMP
+    fi
+
+    # name
+    if [[ -n ${SEARCH["name"]} ]]; then
+        # make a disposable temp to replace the old temp
+        TMP_TMP=$(mktemp)
+
+        # search lines and remove those which do not have the tag
+        while IFS=':' read -r id file name importance due_date repeat tags status
+        do
+            if [[ $name == ${SEARCH["name"]} ]]; then
+                echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
+            fi
+        done < "$TMP"
+        cat $TMP_TMP > $TMP && rm $TMP_TMP
+    fi
+
+    # id
+    if [[ -n ${SEARCH["id"]} ]]; then
+        # make a disposable temp to replace the old temp
+        TMP_TMP=$(mktemp)
+        # search lines and remove those which do not have the tag
+        while IFS=':' read -r id file name importance due_date repeat tags status
+        do
+            if [[ $id == ${SEARCH["id"]} ]]; then
+                echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
+            fi
+        done < "$TMP"
+        cat $TMP_TMP > $TMP && rm $TMP_TMP
+    fi
+}

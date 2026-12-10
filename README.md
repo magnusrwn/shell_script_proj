@@ -10,3 +10,7 @@
   - tags: input nullable
 
 Please try to ensure fields are split by ':' (or another agreed upon charachter) in the files, with new lines split via '\n'. This is super important for all functionality
+
+
+# NEW FORMAT:
+```echo "[$id] $f | $name | $importance | $due_date | $repeat | $tags | $status```
