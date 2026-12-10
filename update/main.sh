@@ -21,18 +21,9 @@ function update(){
             else
                 NEW_ROW+="${UPDATE["date"]}:"
 
-                # new date means calc a new status, then save it t UPDATE
-                local TODAY=$(date +%Y-%m-%d)
-                local TOMORROW=$(date -v+1d "+%Y-%m-%d")
-                if [[ ${UPDATE["date"]} < $TODAY ]];then
-                    UPDATE["status"]="overdue"
-                elif [[ ${UPDATE["date"]} == $TODAY ]]; then
-                    UPDATE["status"]="due"
-                elif [[ ${UPDATE["date"]} == $TOMORROW ]]; then
-                    UPDATE["status"]="due_tomorrow"
-                else # greater than tomorrow
-                    UPDATE["status"]="ok"
-                fi
+                # get status
+                local DATE_STATUS=(calc_status ${UPDATE["date"]})
+                UPDATE["status"]=$DATE_STATUS
             fi
         # i = the correct key, in correct order
         elif [[ -z ${UPDATE[$i]} ]]; then

@@ -20,18 +20,9 @@ function create() {
         NEW_ID=$((NEW_ID + 1))
     fi
 
-    # make status
-    local TODAY=$(date +%Y-%m-%d)
-    local TOMORROW=$(date -v+1d "+%Y-%m-%d")
-    if [[ ${CREATE["date"]} < $TODAY ]];then
-        CREATE["status"]="overdue"
-    elif [[ ${CREATE["date"]} == $TODAY ]]; then
-        CREATE["status"]="due"
-    elif [[ ${CREATE["date"]} == $TOMORROW ]]; then
-        CREATE["status"]="due_tomorrow"
-    else # greater than tomorrow
-        CREATE["status"]="ok"
-    fi
+    # get make status
+    local DATE_STATUS=$(calc_status ${CREATE["date"]})
+    CREATE["status"]=$DATE_STATUS
 
     # create new object
     local NEW_OBJECT="$NEW_ID:${CREATE["file"]}:${CREATE["name"]}:${CREATE["importance"]}:${CREATE["date"]}:${CREATE["repeat"]}:${CREATE["tags"]}:${CREATE["status"]}"
