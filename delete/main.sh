@@ -1,4 +1,4 @@
-function delete(){
+function delete_func(){
     # file known to exist if here
     # task known to exist if here
     TMP=$(mktemp)

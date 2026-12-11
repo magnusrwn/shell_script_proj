@@ -16,6 +16,7 @@ source ./update/main.sh
 source ./create/main.sh
 source ./search/main.sh
 source ./sync/main.sh
+source ./tick/main.sh
 
 # ========== CONSTANTS ==========
 DATA_DIR=~/Desktop/shell-data
@@ -269,7 +270,7 @@ case $1 in
             fi
         done
         # run delete
-        delete
+        delete_func
     ;;
 
     --update)
@@ -409,6 +410,37 @@ case $1 in
     ;;
     --help)
         echo helper cmd
+    ;;
+    --tick)
+        # convert the passed command optoisn to an array to count
+        cmd_options_array=( "${@:2}" )
+        if [[ ${#cmd_options_array[@]} > 4 ]]; then
+            echo when ticking an item input must be of max len 4
+            raise_input_error
+            return 1
+        fi
+
+        arg_counter=2
+        # iterate each to populat the assoc arr
+        for i in "${@:2}"
+        do
+            if [[ "${i::2}" != "--"* ]]; then
+                arg_counter=$((arg_counter + 1))
+                continue         
+            else
+                arg_counter=$((arg_counter + 1))
+                keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
+
+                if [[ $i == "--list" ]]; then
+                    verify_listfile_exist $keyword DELETE "${@:2}"
+                fi
+
+                if [[ $i == "--id" ]]; then
+                    verify_id $keyword DELETE
+                fi
+            fi
+        done
+        tick_func
     ;;
     *)
         echo error reading input. Run '--help' to see all commands

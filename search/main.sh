@@ -51,7 +51,11 @@ function search_func() {
     # while loop to read file, splitting at ":", avoid backslash
     while IFS=':' read -r id file name importance date repeat tags status
     do
-        echo "[$id] | $file | $name | $importance | $date | $repeat | [$tags] | $status"
+        if [[ $1 == "tick_format" ]];then
+            echo "$id:$file:$name:$importance:$date:$repeat:$tags:$status"
+        else
+            echo "[$id] | $name | $importance | $date | $repeat | [$tags] | $status"
+        fi
     done < "$TMP"
 
     # clean the temp file
