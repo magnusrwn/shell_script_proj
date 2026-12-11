@@ -179,7 +179,7 @@ declare -A SEARCH=(
     ["tag"]=""
     ["name"]=""
     ["id"]=""
-    # "due_date", "importance"
+    # "importance"
     ["order_by"]=""
     # "ascending", "descending"
     ["order"]=""
