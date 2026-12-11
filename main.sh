@@ -112,7 +112,7 @@ function verify_tags(){
         raise_input_error
         return 1
     else
-        arr_ref["tags"]=$keyword
+        arr_ref["tag"]=$keyword
     fi
 }
 function verify_listfile_exist(){
