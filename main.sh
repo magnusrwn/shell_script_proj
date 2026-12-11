@@ -19,7 +19,7 @@ source ./sync/main.sh
 
 # ========== CONSTANTS ==========
 DATA_DIR=~/Desktop/shell-data
-ARCHIVE_DIR=~/Desktop/archive-shell-data
+ARCHIVE_PATH=~/Desktop/shell-data/archive/archive.txt
 
 # ========== GLOBAL HELPER FUNCTIONS ==========
 function raise_input_error(){
@@ -118,7 +118,21 @@ function verify_tags(){
 function verify_listfile_exist(){
     local keyword=$1
     local -n arr_dir=$2
-    if [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
+    local command_string=$3
+    # check if archive is in command
+    if [[ $command_string == *"--archive"* ]]; then
+        # check if file exists at path, if not make it
+        if [[ ! -f "$ARCHIVE_PATH" ]]; then
+            mkdir ~/Desktop/shell-data/archive/
+            touch $ARCHIVE_PATH
+            
+            # say it is empty (cant be searched)
+            echo your archive is empty. Complete some tasks to fill it
+            raise_input_error
+            return 1
+        fi
+        arr_dir["file"]=$ARCHIVE_PATH
+    elif [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
         echo no list named $keyword exists.
         raise_input_error
         return 1
@@ -157,30 +171,16 @@ declare -A DELETE=(
     ["file"]="$DATA_DIR/"
 )
 declare -A SEARCH=(
-    # default to all files being read
-    # validate by: checking ending in .txt if not equal to DATA_DIR, 
     ["file"]="$DATA_DIR/"
-
-    # archive?
-    ["archive"]=false
-    
-    # specifies daterange based on status
-    # filter by task status (overdue, ok, due, due_tomorrow)
+    # "overdue", "ok", "due", "due_tomorrow"
     ["status"]=""
-    
-    # select files in given scope with only these tags in them
-    # defaul is blank, as this can run every time
+    # select files in given scope with only these x in them...
     ["tag"]=""
     ["name"]=""
     ["id"]=""
-
-
-    # order by
-    # Literal["due_date", "importance"]
+    # "due_date", "importance"
     ["order_by"]=""
-    
-    # order shown
-    # Literal["ascending", "descending"]
+    # "ascending", "descending"
     ["order"]=""
 )
 
@@ -254,7 +254,13 @@ case $1 in
                 keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
 
                 if [[ $i == "--list" ]];then
-                    verify_listfile_exist $keyword DELETE
+                    verify_listfile_exist $keyword DELETE "${*:2}"
+                fi
+                
+                if [[ $i == "--archive" ]]; then
+                    echo archive is read-only
+                    raise_input_error
+                    return 1
                 fi
 
                 if [[ $i == "--id" ]];then
@@ -283,7 +289,13 @@ case $1 in
                 
                 # verify vars (just like pervious)
                 if [[ $i == "--list" ]];then
-                    verify_listfile_exist $keyword UPDATE
+                    verify_listfile_exist $keyword UPDATE "${*:2}"
+                fi
+
+                if [[ $i == "--archive" ]]; then
+                    echo archive is read-only
+                    raise_input_error
+                    return 1
                 fi
 
                 if [[ $i == "--id" ]];then
@@ -324,13 +336,7 @@ case $1 in
         do
             if [[ "${i::2}" != "--"* ]]; then
                 arg_counter=$((arg_counter + 1))
-                continue
-            
-            # case of '--archive' which has no value following it
-            elif [[ $i == "--archive" ]]; then
-                SEARCH["archive"]=true
-                echo TODO: archive searching
-            
+                continue         
             else
                 # increment arg counter to stay as the var ahead of i
                 arg_counter=$((arg_counter + 1))
@@ -340,8 +346,15 @@ case $1 in
                 
                 # set vars to assoc arrs
                 if [[ $i == "--list" ]]; then
-                    verify_listfile_exist $keyword SEARCH
+                    # check if --archive is in there -- if it is then 
+                    verify_listfile_exist $keyword SEARCH "${*:2}"
                 fi
+
+                if [[ $i == "--archive" ]]; then
+                    # check if --archive is in there -- if it is then 
+                    verify_listfile_exist "" SEARCH "${*:2}"
+                fi
+
 
                 if [[ $i == "--status" ]]; then
                     case "$keyword" in

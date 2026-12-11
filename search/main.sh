@@ -6,8 +6,6 @@ function search_func() {
     # make a temp file to store all the search output
     TMP=$(mktemp)
 
-
-    # handling all logic for all todos from all files
     if [[ ${SEARCH["file"]} != *".txt" ]]; then
         # efficiently checking if dir is empty
         if ! compgen -G $DATA_DIR/ >/dev/null; then
@@ -53,7 +51,7 @@ function search_func() {
     # while loop to read file, splitting at ":", avoid backslash
     while IFS=':' read -r id file name importance date repeat tags status
     do
-        echo "[$id] | $name | $importance | $date | $repeat | [$tags] | $status"
+        echo "[$id] | $file | $name | $importance | $date | $repeat | [$tags] | $status"
     done < "$TMP"
 
     # clean the temp file
