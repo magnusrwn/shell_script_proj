@@ -409,7 +409,60 @@ case $1 in
         search_func
     ;;
     --help)
-        echo helper cmd
+        echo
+        echo
+        echo
+        echo Command: '--create'
+        echo   Allowed options:
+        echo   - '--list'        Name of your list '(file)'. Ends in .txt. Required
+        echo   - '--name'        Name of a task on your list
+        echo   - '--importance'  Importance of the task '(high, medium, low)'
+        echo   - '--date'        Due date of task '(YYYY-MM-DD)'
+        echo   - '--repeat'      Task auto-repeat period '(none, daily, weekly, monthly)'
+        echo   - '--tags'        Tags for task. Seperated with commas, with no space.
+        echo   - '--status'      Calculated with due date. '(overdue, due, due_tomorrow, ok)' where overdue means the due date has been, die means it is currently the due date, due_tomorrow meaning the task is due tomorrow, and ok meaning that the task is due after tomorrow.
+        echo
+        echo 
+        echo Command: '--update'
+        echo   Allowed options:
+        echo   - '--id'          Id of the task you intend to update. Required
+        echo   - '--list'        Name of your list '(file)'. Ends in '.txt'. Required
+        echo   - '--name'        The NEW name of your task
+        echo   - '--importance'  The NEW importance of the task '(high, medium, low)'
+        echo   - '--date'        The NEW due date of task '(YYYY-MM-DD)'
+        echo   - '--repeat'      The NEW auto-repeat period  for the task '(none, daily, weekly, monthly)'
+        echo   - '--tags'        The NEW tags for the task. Seperated with commas, with no space.
+        echo   - '--status'      Calculated with new due date '(overdue, due, due_tomorrow, ok)' where overdue means the due date has been, die means it is currently the due date, due_tomorrow meaning the task is due tomorrow, and ok meaning that the task is due after tomorrow.
+        echo
+        echo 
+        echo Command: '--delete'
+        echo   Allowed options:
+        echo   - '--id'          Id of the task you intend to delete
+        echo   - '--list'        The list of the item you intend to delete, OR '(when id is blank)' the list '(file)' you intend to delete. Must end in .txt. Required
+        echo
+        echo 
+        echo Command: '--search'
+        echo   Allowed options:
+        echo   - '--archive'     Adding this means you search the archive of your comepleted tasks.
+        echo   - '--list'        Filtering by the name of your list '(file).' Ends in .txt. Default is all lists.
+        echo   - '--name'        Filtering by the name of a task on your list.
+        echo   - '--importance'  Filtering by the impotance of the task '(high, medium, low).'
+        echo   - '--tag'         Filter by a tag on the task.
+        echo   - '--status'      Filter by task status, where "overdue" means the due date has been, "due" means it is due today, "due_tomorrow" meaning the task is due tomorrow, and "ok" meaning that the task is due after tomorrow.
+        echo   - '--order_by'      Order results by importance. Ascending is the default. The only valid argument is "importance"
+        echo   - '--order         Change the order to descending (based on importance). This must be passed last, and after --order_by'
+        echo ===============================================================================================================
+        echo '|  NOTE: When searching you must structure the query as: "cmd --search [FILTERS] [SORTSING] [ORDER]"          |'
+        echo '| For example, "cmd --search --list test.txt --tag work --status due --order_by importance --order descending"|'
+        echo ===============================================================================================================
+        echo
+        echo 
+        echo Command: '--tick'
+        echo   Allowed options:
+        echo   - '--id'            The id of the task you would like to tick as compelte. Required
+        echo   - '--list'          The list in where you would find the desired task. Require
+        echo
+        echo
     ;;
     --tick)
         # convert the passed command optoisn to an array to count
