@@ -1,5 +1,13 @@
 #!/usr/bin/env bash
 
+# welcome. This file is the main runner, here we have helpers for ipnut verification and a coupple for other files (funcs passed down)
+# collapse items on the case statement to make things clear, most of the bulk is necessary verification
+# see main sections mlabeled with ...=== xyz ===...
+
+# comments are clear, and persist for first 1-2 instances of code use. However, they are not present for every reuse of a function, as an example.
+
+# run --help to get started or read our docs.
+
 # exit when we catch err (return blocks stop code execution)
 set -e
 
@@ -7,17 +15,124 @@ source ./delete/main.sh
 source ./update/main.sh
 source ./create/main.sh
 source ./search/main.sh
+source ./sync/main.sh
 
-# helper function to save re-writing err msg
+# ========== CONSTANTS ==========
+DATA_DIR=~/Desktop/shell-data
+ARCHIVE_DIR=~/Desktop/archive-shell-data
+
+# ========== GLOBAL HELPER FUNCTIONS ==========
 function raise_input_error(){
     echo ensure you follow options with correct values
     echo run '--help' to see commands
 }
+function calc_status(){
+    local TODAY=$(date +%Y-%m-%d)
+    local TOMORROW=$(date -v+1d +%Y-%m-%d)
+    if [[ $1 < $TODAY ]]; then
+        echo overdue
+    elif [[ $1 == "$TODAY" ]]; then
+        echo due
+    elif [[ $1 == "$TOMORROW" ]]; then
+        echo due_tomorrow
+    else
+        echo ok
+    fi
+}
 
-# constants
-DATA_DIR=~/Desktop/shell-data
-ARCHIVE_DIR=~/Desktop/archive-shell-data
+# ========== VERIFICATION HELPERS ==========
+function verify_importance(){
+    local keyword=$1
+    local -n array_ref=$2 # make an alias to the associative arrays (so you can assign) (same for all verification helpers)
+    case "$1" in
+        low|medium|high)
+            array_ref["importance"]=$1
+        ;;
+        *)
+            echo ensure you set the importance level of your task!
+            raise_input_error
+            return 1
+        ;;
+    esac
+}
+function verify_date(){
+    local keyword=$1
+    local -n array_ref=$2
+    if [[ ${#keyword} -ne 10 ]] || (( 10#${keyword:8} > 31 )) || (( 10#${keyword:5:2} > 12 )) || [[ ! $(date -j -f "%Y-%m-%d" "$keyword" "+%Y-%m-%d" 2>/dev/null) == "$keyword" ]]; then
+        echo bad date
+        raise_input_error
+        return 1
+    else
+        array_ref["date"]=$keyword
+    fi
+}
+function verify_repeat(){
+    local keyword=$1
+    local -n array_ref=$2
+    case "$keyword" in
+        daily|weekly|monthly|never)
+            array_ref["repeat"]=$keyword
+        ;;
+        *)
+            raise_input_error
+            return 1
+        ;;
+    esac
+}
+function verify_id(){
+    local keyword=$1
+    local -n array_ref=$2
 
+    grep -q ^$keyword: ${array_ref["file"]}
+    if [[ $? -ne 0 ]]; then
+        echo could not find id $keyword in ${array_ref["file"]}
+        echo make row with the specified id exists and that you have passed '--file' BEFORE '--id'
+        return 1
+    else
+        echo found todo $keyword
+        echo
+        array_ref["id"]=$keyword
+    fi
+}
+function verify_name(){
+    local keyword=$1
+    local -n arr_ref=$2
+    if [[ $keyword == "" ]] || [[ $keyword == "--"* ]]; then
+        raise_input_error
+        return 1
+    else
+        arr_ref["name"]=$keyword
+    fi
+}
+function verify_tags(){
+    local keyword=$1
+    local -n arr_ref=$2
+    # ensureing the following is not another option
+    if [[ $keyword == "--"* ]]; then
+        raise_input_error
+        return 1
+    else
+        arr_ref["tags"]=$keyword
+    fi
+}
+function verify_listfile_exist(){
+    local keyword=$1
+    local -n arr_dir=$2
+    if [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
+        echo no list named $keyword exists.
+        raise_input_error
+        return 1
+    # make sure target file not empty
+    elif [[ ! -s  $DATA_DIR/$keyword ]]; then
+        echo todo list is empty.
+        raise_input_error
+        return 1
+    else
+        arr_dir["file"]=$DATA_DIR/$keyword
+    fi
+}
+
+# ========== ASSOC ARRAYS ==========
 declare -A CREATE=(
     ["file"]="$DATA_DIR/"
     ["name"]=""
@@ -27,7 +142,6 @@ declare -A CREATE=(
     ["tags"]=""
     ["status"]="ok"
 )
-
 declare -A UPDATE=(
     ["id"]="" # need here for update function, thoguh not accessable/ in use for create
     ["file"]="$DATA_DIR/"
@@ -38,12 +152,10 @@ declare -A UPDATE=(
     ["tags"]=""
     ["status"]=""
 )
-
 declare -A DELETE=(
     ["id"]=""
     ["file"]="$DATA_DIR/"
 )
-
 declare -A SEARCH=(
     # default to all files being read
     # validate by: checking ending in .txt if not equal to DATA_DIR, 
@@ -72,12 +184,12 @@ declare -A SEARCH=(
     ["order"]=""
 )
 
-# main delegator
+# ========== MAIN ==========
 case $1 in
     --create)
         # keep count of index, starting at 2
         arg_counter=2
-        # for all commands after 'search'
+        # for all commands after '--...'
         for i in "${@:2}"
         do
             if [[ "${i::2}" != "--"* ]]; then
@@ -88,12 +200,10 @@ case $1 in
                 arg_counter=$((arg_counter + 1))
                 
                 # now we have an option that states what the next value is
-                # put it throgh the if's to build the search
                 keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
                 
-                # get file/list
+                # assign vars to assoc arrs after verification
                 if [[ $i == "--list" ]];then
-                    # ensure it ends in .txt
                     if [[ $keyword != *".txt" ]]; then
                         echo ensure your file ends in ".txt"
                         raise_input_error
@@ -103,80 +213,34 @@ case $1 in
                     fi
                 fi
 
-                # get importance
                 if [[ $i == "--importance" ]];then
-                    # ensure impotance is either low, medium or high
-                    case "$keyword" in
-                        low|medium|high)
-                            CREATE["importance"]=$keyword
-                        ;;
-                        *)
-                            echo ensure you set the importance level of your task!
-                            raise_input_error
-                            return 1
-                        ;;
-                    esac
+                    verify_importance "$keyword" CREATE
                 fi
 
-                # get date
                 if [[ $i == "--date" ]];then
-                    # validate date
-                    if [[ ${#keyword} -ne 10 ]] || (( 10#${keyword:8} > 31 )) || (( 10#${keyword:5:2} > 12 )) || [[ ! $(date -j -f "%Y-%m-%d" "$keyword" "+%Y-%m-%d" 2>/dev/null) == "$keyword" ]]; then
-                        echo bad date
-                        raise_input_error
-                        return 1
-                    else
-                        CREATE["date"]=$keyword
-                    fi
+                    verify_date $keyword CREATE
                 fi
 
-                # get repeat
                 if [[ $i == "--repeat" ]];then
-                    # ensure impotance is either low, medium or high
-                    case "$keyword" in
-                        daily|weekly|monthly|never)
-                            CREATE["repeat"]=$keyword
-                        ;;
-                        *)
-                            raise_input_error
-                            return 1
-                        ;;
-                    esac
+                    verify_repeat $keyword CREATE
                 fi
 
-                # get tags
                 if [[ $i == "--tags" ]];then
-                    # ensureing the following is not another option
-                    if [[ $i == "--"* ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        CREATE["tags"]=$keyword
-                    fi
+                    verify_tags $keyword CREATE
                 fi
 
-                # get name
                 if [[ $i == "--name" ]]; then
-                    # if it is empty, raie err. (usually empty when value not passed)
-                    # if i sanother option rasie error
-                    if [[ $keyword == "" ]] || [[ $keyword == "--"* ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        CREATE["name"]=$keyword
-                    fi
+                    verify_name $keyword CREATE
                 fi
             fi
         done
-
-        # feed into create function
+        # run create
         create
     ;;
     
     --delete)
         # keep count of index, starting at 2
         arg_counter=2
-        # for all commands after 'search'
         for i in "${@:2}"
         do
             if [[ "${i::2}" != "--"* ]]; then
@@ -187,47 +251,24 @@ case $1 in
                 arg_counter=$((arg_counter + 1))
                 
                 # now we have an option that states what the next value is
-                # put it throgh the if's to build the search
                 keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
 
-                # make sure target file exists
                 if [[ $i == "--list" ]];then
-                    if [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
-                        echo no list named $keyword exists.
-                        raise_input_error
-                        return 1
-                    # make sure target file not empty
-                    elif [[ ! -s  $DATA_DIR/$keyword ]]; then
-                        echo file $i is empty.
-                        raise_input_error
-                        return 1
-                    else
-                        DELETE["file"]=$DATA_DIR/$keyword
-                    fi
+                    verify_listfile_exist $keyword DELETE
                 fi
 
-                # validate the passed in id
                 if [[ $i == "--id" ]];then
-                    grep -q ^$keyword: ${DELETE["file"]}
-                    if [[ $? -ne 0 ]]; then
-                        echo could not find id $i in ${DELETE["file"]}
-                        echo make row with the specified id exists and that you have passed '--file' BEFORE '--id'
-                        return 1
-                    else
-                        echo found todo $keyword
-                        echo
-                        DELETE["id"]=$keyword
-                    fi
+                    verify_id $keyword DELETE
                 fi
             fi
         done
+        # run delete
         delete
     ;;
 
     --update)
         # keep count of index, starting at 2
         arg_counter=2
-        # for all commands after 'search'
         for i in "${@:2}"
         do
             if [[ "${i::2}" != "--"* ]]; then
@@ -238,103 +279,35 @@ case $1 in
                 arg_counter=$((arg_counter + 1))
                 
                 # now we have an option that states what the next value is
-                # put it throgh the if's to build the search
                 keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
-
-                # make sure target file exists
+                
+                # verify vars (just like pervious)
                 if [[ $i == "--list" ]];then
-                    if [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
-                        echo no list named $keyword exists.
-                        raise_input_error
-                        return 1
-                    # make sure target file not empty
-                    elif [[ ! -s  $DATA_DIR/$keyword ]]; then
-                        echo file $i is empty.
-                        raise_input_error
-                        return 1
-                    else
-                        UPDATE["file"]=$DATA_DIR/$keyword
-                    fi
+                    verify_listfile_exist $keyword UPDATE
                 fi
 
-                # validate the passed in id
                 if [[ $i == "--id" ]];then
-                    grep -q ^$keyword: ${UPDATE["file"]}
-                    if [[ $? -ne 0 ]]; then
-                        echo could not find id $i in ${UPDATE["file"]}
-                        echo make row with the specified id exists and that you have passed '--file' BEFORE '--id'
-                        return 1
-                    else
-                        echo found todo $keyword
-                        echo
-                        UPDATE["id"]=$keyword
-                    fi
+                    verify_id $keyword UPDATE
                 fi
 
-                # ===== verify the other possible items in update =====
-
-                # get importance
                 if [[ $i == "--importance" ]];then
-                    # ensure impotance is either low, medium or high
-                    case "$keyword" in
-                        low|medium|high)
-                            UPDATE["importance"]=$keyword
-                        ;;
-                        *)
-                            echo ensure you set the importance level of your task!
-                            raise_input_error
-                            return 1
-                        ;;
-                    esac
+                    verify_importance "$keyword" UPDATE
                 fi
 
-                # get date
                 if [[ $i == "--date" ]];then
-                    # validate date
-                    if [[ ${#keyword} -ne 10 ]] || (( 10#${keyword:8} > 31 )) || (( 10#${keyword:5:2} > 12 )) || [[ ! $(date -j -f "%Y-%m-%d" "$keyword" "+%Y-%m-%d" 2>/dev/null) == "$keyword" ]]; then
-                        echo bad date
-                        raise_input_error
-                        return 1
-                    else
-                        UPDATE["date"]=$keyword
-                    fi
+                    verify_date $keyword UPDATE
                 fi
 
-                # get repeat
                 if [[ $i == "--repeat" ]];then
-                    # ensure impotance is either low, medium or high
-                    case "$keyword" in
-                        daily|weekly|monthly|never)
-                            UPDATE["repeat"]=$keyword
-                        ;;
-                        *)
-                            raise_input_error
-                            return 1
-                        ;;
-                    esac
+                    verify_repeat $keyword UPDATE
                 fi
 
-                # get tags
                 if [[ $i == "--tags" ]];then
-                    # ensureing the following is not another option
-                    if [[ $keyword == "--"* ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        UPDATE["tags"]=$keyword
-                    fi
+                    verify_tags $keyword UPDATE
                 fi
 
-                # get name
                 if [[ $i == "--name" ]]; then
-                    # if it is empty, raie err. (usually empty when value not passed)
-                    # if i sanother option rasie error
-                    if [[ $keyword == "" ]] || [[ $keyword == "--"* ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        UPDATE["name"]=$keyword
-                    fi
+                    verify_name $keyword UPDATE
                 fi
             fi
         done
@@ -343,10 +316,10 @@ case $1 in
 
     --search)
         # run sync
+        sync_func
 
         # keep count of index, starting at 2
         arg_counter=2
-        # for all commands after 'search'
         for i in "${@:2}"
         do
             if [[ "${i::2}" != "--"* ]]; then
@@ -362,25 +335,15 @@ case $1 in
                 # increment arg counter to stay as the var ahead of i
                 arg_counter=$((arg_counter + 1))
                 
-                # now we have an option that states what the next value is
-                # put it throgh the if's to build the search
+                # now we have an option that states what value is next
                 keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
                 
-                # set file
+                # set vars to assoc arrs
                 if [[ $i == "--list" ]]; then
-                    # check that the file passed exists and ends in .txt
-                    if [[ ! -f $DATA_DIR/$keyword ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        # we know file exists
-                        SEARCH["file"]=$DATA_DIR/$keyword
-                    fi
+                    verify_listfile_exist $keyword SEARCH
                 fi
 
-                # set task_status
                 if [[ $i == "--status" ]]; then
-                    # ensure keyword is one of these
                     case "$keyword" in
                         overdue | ok | due | due_tomorrow)
                             SEARCH["status"]=$keyword
@@ -392,42 +355,19 @@ case $1 in
                     esac
                 fi
 
-                # set tag
                 if [[ $i == "--tag" ]]; then
-                    # if it is empty, raie err. (usually empty when value not passed)
-                    if [[ $keyword == "" ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        SEARCH["tag"]=$keyword
-                    fi
+                    verify_tags $keyword SEARCH
                 fi
 
-                # set name
                 if [[ $i == "--name" ]]; then
-                    # if it is empty, raie err. (usually empty when value not passed)
-                    if [[ $keyword == "" ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        SEARCH["name"]=$keyword
-                    fi
+                    verify_name $keyword SEARCH
                 fi
 
-                # set name
                 if [[ $i == "--id" ]]; then
-                    # if it is empty, raie err. (usually empty when value not passed)
-                    if [[ $keyword == "" ]]; then
-                        raise_input_error
-                        return 1
-                    else
-                        SEARCH["id"]=$keyword
-                    fi
+                    verify_id $keyword SEARCH
                 fi
 
-                # set order-by
                 if [[ $i == "--order_by" ]]; then
-                    # ensure keyword is one of these
                     case "$keyword" in
                         due_date | importance)
                             SEARCH["order_by"]=$keyword
@@ -439,9 +379,7 @@ case $1 in
                     esac
                 fi
 
-                # set order
                 if [[ $i == "--order" ]]; then
-                    # ensure keyword is one of these
                     case "$keyword" in
                         ascending | descending)
                             SEARCH["order"]=$keyword
@@ -454,11 +392,7 @@ case $1 in
                 fi
             fi
         done
-        # NOW ALL VARS FROM COMMAND ARE SET FOR SEARCH. FUNCTION CAN BEGIN
-        
-        # =====
         search_func
-        # =====
     ;;
     --help)
         echo helper cmd
