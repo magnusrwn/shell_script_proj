@@ -9,7 +9,9 @@ function tick_func(){
     ROW=$(search_func "tick_format") # in propepr format
     
     # remove the status from the row
+    # get the row -> reverse it -> keep everything from col 2 onwawrds (cutting col 1) -> re-reverse the row
     CHOPPED_ROW=$(echo $ROW | rev | cut -d ':' -f 2- | rev)
+    # update the status to be complete now that the task is ticked
     ARCHIVE_ROW="$CHOPPED_ROW:complete"
     
 
@@ -25,5 +27,5 @@ function tick_func(){
     # DELETE is already populated
     delete_func &>/dev/null
 
-    echo Ticked task: "${DELETE['id']}"
+    echo ticked task: "${DELETE['id']}"
 }

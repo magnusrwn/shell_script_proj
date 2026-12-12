@@ -10,8 +10,10 @@ function get_valid_date(){
     while [[ "$START_DATE" < "$TODAY" ]]
     do
         case $JUMP in
+        # note that (i believe based off stack overflow messages) the below date vars will only work on macOS (different syntax used for other devices)
         # -j means skip the part where it gets current time/date
         # -f for ipnut format
+        # <var> for the start date (as it is named) (these are relative time ops)
         # +%... for output format
         daily)
             START_DATE=$(date -j -v+1d -f "%Y-%m-%d" "$START_DATE" +%Y-%m-%d)
@@ -23,12 +25,13 @@ function get_valid_date(){
             START_DATE=$(date -j -v+1m -f"%Y-%m-%d" "$START_DATE" +%Y-%m-%d)
         ;;
         *)
-            # '>&2' to make sure it does not get passed back, but raises error
+            # '>&2' to make sure it does not get passed back to where it was called as the functions return, but raises error
             echo "sync error" >&2
             return 1
         ;;
         esac
     done
+    # return
     echo $START_DATE
 }
 
