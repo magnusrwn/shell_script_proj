@@ -22,10 +22,14 @@ source ./tick/main.sh
 DATA_DIR=~/Desktop/shell-data
 ARCHIVE_PATH=~/Desktop/shell-data/archive/archive.txt
 
+# ensure the data dir exists before any command runs (same approach as the archive)
+if [[ ! -d "$DATA_DIR" ]]; then
+    mkdir "$DATA_DIR"
+fi
+
 # ========== GLOBAL HELPER FUNCTIONS ==========
 function raise_input_error(){
-    echo ensure you follow options with correct values
-    echo run '--help' to see commands
+    echo "Run '--help' to see all commands and their options."
 }
 function calc_status(){
     local TODAY=$(date +%Y-%m-%d)
@@ -50,7 +54,7 @@ function verify_importance(){
             array_ref["importance"]=$1
         ;;
         *)
-            echo ensure you set the importance level of your task!
+            echo "Error: --importance must be one of: low, medium, high."
             raise_input_error
             return 1
         ;;
@@ -59,8 +63,8 @@ function verify_importance(){
 function verify_date(){
     local keyword=$1
     local -n array_ref=$2
-    if [[ ${#keyword} -ne 10 ]] || (( 10#${keyword:8} > 31 )) || (( 10#${keyword:5:2} > 12 )) || [[ ! $(date -j -f "%Y-%m-%d" "$keyword" "+%Y-%m-%d" 2>/dev/null) == "$keyword" ]]; then
-        echo bad date
+    if [[ ${#keyword} -ne 10 ]] || (( 10#${keyword:8} > 31 )) 2>/dev/null || (( 10#${keyword:5:2} > 12 )) 2>/dev/null || [[ ! $(date -j -f "%Y-%m-%d" "$keyword" "+%Y-%m-%d" 2>/dev/null) == "$keyword" ]]; then
+        echo "Error: --date must be a real date in YYYY-MM-DD format (got '$keyword')."
         raise_input_error
         return 1
     else
@@ -75,6 +79,7 @@ function verify_repeat(){
             array_ref["repeat"]=$keyword
         ;;
         *)
+            echo "Error: --repeat must be one of: never, daily, weekly, monthly."
             raise_input_error
             return 1
         ;;
@@ -84,14 +89,11 @@ function verify_id(){
     local keyword=$1
     local -n array_ref=$2
 
-    grep -q ^$keyword: ${array_ref["file"]}
-    if [[ $? -ne 0 ]]; then
-        echo could not find id $keyword in ${array_ref["file"]}
-        echo make row with the specified id exists and that you have passed '--file' BEFORE '--id'
+    if ! grep -q ^$keyword: ${array_ref["file"]} 2>/dev/null; then
+        echo "Error: no task with id '$keyword' found."
+        echo "Check the id exists, and that --list comes BEFORE --id."
         return 1
     else
-        echo found todo $keyword
-        echo
         array_ref["id"]=$keyword
     fi
 }
@@ -99,6 +101,7 @@ function verify_name(){
     local keyword=$1
     local -n arr_ref=$2
     if [[ $keyword == "" ]] || [[ $keyword == "--"* ]]; then
+        echo "Error: --name needs a value."
         raise_input_error
         return 1
     else
@@ -110,6 +113,7 @@ function verify_tags(){
     local -n arr_ref=$2
     # ensureing the following is not another option
     if [[ $keyword == "--"* ]]; then
+        echo "Error: tags need a value."
         raise_input_error
         return 1
     else
@@ -128,19 +132,17 @@ function verify_listfile_exist(){
             touch $ARCHIVE_PATH
             
             # say it is empty (cant be searched)
-            echo your archive is empty. Complete some tasks to fill it
-            raise_input_error
+            echo "Your archive is empty. Tick off some tasks to fill it."
             return 1
         fi
         arr_dir["file"]=$ARCHIVE_PATH
     elif [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
-        echo no list named $keyword exists.
+        echo "Error: no list named '$keyword' found. List names end in .txt."
         raise_input_error
         return 1
     # make sure target file not empty
     elif [[ ! -s  $DATA_DIR/$keyword ]]; then
-        echo todo list is empty.
-        raise_input_error
+        echo "List '$keyword' has no tasks yet."
         return 1
     else
         arr_dir["file"]=$DATA_DIR/$keyword
@@ -206,9 +208,9 @@ case $1 in
                 # assign vars to assoc arrs after verification
                 if [[ $i == "--list" ]];then
                     if [[ $keyword != *".txt" ]]; then
-                        echo ensure your file ends in ".txt"
+                        echo "Error: list names must end in .txt (e.g. --list work.txt)."
                         raise_input_error
-                        return 1
+                        exit 1
                     else
                         CREATE["file"]=$DATA_DIR/$keyword
                     fi
@@ -219,26 +221,25 @@ case $1 in
                 fi
 
                 if [[ $i == "--date" ]];then
-                    verify_date $keyword CREATE
+                    verify_date "$keyword" CREATE
                 fi
 
                 if [[ $i == "--repeat" ]];then
-                    verify_repeat $keyword CREATE
+                    verify_repeat "$keyword" CREATE
                 fi
 
                 if [[ $i == "--tags" ]];then
-                    verify_tags $keyword CREATE
+                    verify_tags "$keyword" CREATE
                 fi
 
                 if [[ $i == "--name" ]]; then
-                    verify_name $keyword CREATE
+                    verify_name "$keyword" CREATE
                 fi
             fi
         done
         # run create
         create
-    ;;
-    
+    ;; 
     --delete)
         # keep count of index, starting at 2
         arg_counter=2
@@ -259,9 +260,8 @@ case $1 in
                 fi
                 
                 if [[ $i == "--archive" ]]; then
-                    echo archive is read-only
-                    raise_input_error
-                    return 1
+                    echo "Error: the archive is read-only."
+                    exit 1
                 fi
 
                 if [[ $i == "--id" ]];then
@@ -272,7 +272,6 @@ case $1 in
         # run delete
         delete_func
     ;;
-
     --update)
         # keep count of index, starting at 2
         arg_counter=2
@@ -294,9 +293,8 @@ case $1 in
                 fi
 
                 if [[ $i == "--archive" ]]; then
-                    echo archive is read-only
-                    raise_input_error
-                    return 1
+                    echo "Error: the archive is read-only."
+                    exit 1
                 fi
 
                 if [[ $i == "--id" ]];then
@@ -308,25 +306,24 @@ case $1 in
                 fi
 
                 if [[ $i == "--date" ]];then
-                    verify_date $keyword UPDATE
+                    verify_date "$keyword" UPDATE
                 fi
 
                 if [[ $i == "--repeat" ]];then
-                    verify_repeat $keyword UPDATE
+                    verify_repeat "$keyword" UPDATE
                 fi
 
                 if [[ $i == "--tags" ]];then
-                    verify_tags $keyword UPDATE
+                    verify_tags "$keyword" UPDATE
                 fi
 
                 if [[ $i == "--name" ]]; then
-                    verify_name $keyword UPDATE
+                    verify_name "$keyword" UPDATE
                 fi
             fi
         done
         update
     ;;
-
     --search)
         # run sync
         sync_func
@@ -363,18 +360,19 @@ case $1 in
                             SEARCH["status"]=$keyword
                             ;;
                         *)
+                            echo "Error: --status must be one of: overdue, due, due_tomorrow, ok."
                             raise_input_error
-                            return 1
+                            exit 1
                         ;;
                     esac
                 fi
 
                 if [[ $i == "--tag" ]]; then
-                    verify_tags $keyword SEARCH
+                    verify_tags "$keyword" SEARCH
                 fi
 
                 if [[ $i == "--name" ]]; then
-                    verify_name $keyword SEARCH
+                    verify_name "$keyword" SEARCH
                 fi
 
                 if [[ $i == "--id" ]]; then
@@ -383,12 +381,13 @@ case $1 in
 
                 if [[ $i == "--order_by" ]]; then
                     case "$keyword" in
-                        due_date | importance)
+                        importance)
                             SEARCH["order_by"]=$keyword
                             ;;
                         *)
+                            echo "Error: --order_by only accepts 'importance'."
                             raise_input_error
-                            return 1
+                            exit 1
                         ;;
                     esac
                 fi
@@ -399,8 +398,9 @@ case $1 in
                             SEARCH["order"]=$keyword
                             ;;
                         *)
+                            echo "Error: --order must be 'ascending' or 'descending'."
                             raise_input_error
-                            return 1
+                            exit 1
                         ;;
                     esac
                 fi
@@ -418,9 +418,9 @@ case $1 in
         echo   - '--name'        Name of a task on your list
         echo   - '--importance'  Importance of the task '(high, medium, low)'
         echo   - '--date'        Due date of task '(YYYY-MM-DD)'
-        echo   - '--repeat'      Task auto-repeat period '(none, daily, weekly, monthly)'
+        echo   - '--repeat'      Task auto-repeat period '(never, daily, weekly, monthly)'
         echo   - '--tags'        Tags for task. Seperated with commas, with no space.
-        echo   - '--status'      Calculated with due date. '(overdue, due, due_tomorrow, ok)' where overdue means the due date has been, die means it is currently the due date, due_tomorrow meaning the task is due tomorrow, and ok meaning that the task is due after tomorrow.
+        echo   - '--status'      Calculated with due date. '(overdue, due, due_tomorrow, ok)' where overdue means the due date has been, due means it is currently the due date, due_tomorrow meaning the task is due tomorrow, and ok meaning that the task is due after tomorrow.
         echo
         echo 
         echo Command: '--update'
@@ -430,9 +430,9 @@ case $1 in
         echo   - '--name'        The NEW name of your task
         echo   - '--importance'  The NEW importance of the task '(high, medium, low)'
         echo   - '--date'        The NEW due date of task '(YYYY-MM-DD)'
-        echo   - '--repeat'      The NEW auto-repeat period  for the task '(none, daily, weekly, monthly)'
+        echo   - '--repeat'      The NEW auto-repeat period  for the task '(never, daily, weekly, monthly)'
         echo   - '--tags'        The NEW tags for the task. Seperated with commas, with no space.
-        echo   - '--status'      Calculated with new due date '(overdue, due, due_tomorrow, ok)' where overdue means the due date has been, die means it is currently the due date, due_tomorrow meaning the task is due tomorrow, and ok meaning that the task is due after tomorrow.
+        echo   - '--status'      Calculated with new due date '(overdue, due, due_tomorrow, ok)' where overdue means the due date has been, due means it is currently the due date, due_tomorrow meaning the task is due tomorrow, and ok meaning that the task is due after tomorrow.
         echo
         echo 
         echo Command: '--delete'
@@ -443,24 +443,24 @@ case $1 in
         echo 
         echo Command: '--search'
         echo   Allowed options:
-        echo   - '--archive'     Adding this means you search the archive of your comepleted tasks.
+        echo   - '--archive'     Adding this means you search the archive of your completed tasks.
         echo   - '--list'        Filtering by the name of your list '(file).' Ends in .txt. Default is all lists.
         echo   - '--name'        Filtering by the name of a task on your list.
-        echo   - '--importance'  Filtering by the impotance of the task '(high, medium, low).'
+        echo   - '--importance'  Filtering by the importance of the task '(high, medium, low).'
         echo   - '--tag'         Filter by a tag on the task.
         echo   - '--status'      Filter by task status, where "overdue" means the due date has been, "due" means it is due today, "due_tomorrow" meaning the task is due tomorrow, and "ok" meaning that the task is due after tomorrow.
         echo   - '--order_by'      Order results by importance. Ascending is the default. The only valid argument is "importance"
-        echo   - '--order         Change the order to descending (based on importance). This must be passed last, and after --order_by'
+        echo   - '--order'       Change the order to descending '(based on importance).' This must be passed last, and after --order_by
         echo ===============================================================================================================
-        echo '|  NOTE: When searching you must structure the query as: "cmd --search [FILTERS] [SORTSING] [ORDER]"          |'
+        echo '|  NOTE: When searching you must structure the query as: "cmd --search [FILTERS] [SORTING] [ORDER]" |'
         echo '| For example, "cmd --search --list test.txt --tag work --status due --order_by importance --order descending"|'
         echo ===============================================================================================================
         echo
         echo 
         echo Command: '--tick'
         echo   Allowed options:
-        echo   - '--id'            The id of the task you would like to tick as compelte. Required
-        echo   - '--list'          The list in where you would find the desired task. Require
+        echo   - '--id'            The id of the task you would like to tick as complete. Required
+        echo   - '--list'          The list where you would find the desired task. Required
         echo
         echo
     ;;
@@ -468,9 +468,9 @@ case $1 in
         # convert the passed command optoisn to an array to count
         cmd_options_array=( "${@:2}" )
         if [[ ${#cmd_options_array[@]} > 4 ]]; then
-            echo when ticking an item input must be of max len 4
+            echo "Error: --tick only takes --list and --id."
             raise_input_error
-            return 1
+            exit 1
         fi
 
         arg_counter=2
@@ -496,7 +496,8 @@ case $1 in
         tick_func
     ;;
     *)
-        echo error reading input. Run '--help' to see all commands
-        return 1
+        echo "Error: unknown or missing command '$1'."
+        raise_input_error
+        exit 1
     ;;
 esac
