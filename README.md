@@ -49,7 +49,9 @@
 ---
 ---
 ---
-Copy below into a groff web reader to see the requested format.
+Copy below into a groff web reader to see the requested documentation format.
+---
+---
 ---
 .TH TODO_CRUD "Fri Dec 11"
 
