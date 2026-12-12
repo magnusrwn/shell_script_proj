@@ -1,3 +1,4 @@
+# import the order/filter/sort functions
 source ./search/sort/main.sh
 source ./search/order/main.sh
 source ./search/filter/main.sh
@@ -7,7 +8,7 @@ function search_func() {
     TMP=$(mktemp)
 
     if [[ ${SEARCH["file"]} != *".txt" ]]; then
-        # efficiently checking if dir is empty
+        # efficiently checking if dir is empty (quicker than using ls)
         if ! compgen -G $DATA_DIR/ >/dev/null; then
             echo "no todo lists found!"
             return 1
