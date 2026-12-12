@@ -11,6 +11,7 @@ function sort_search(){
 
     # temp for sorted number conversion
     TMP_SORTED_CONVERTED_IMPORTANCE=$(mktemp)
+    # sort by vars in the 4th col, specifying for numeric comparison, then write the new order to the sorted vertsion of the temp file
     sort -t ':' -k4,4n "$TMP_CONVERTED_IMPORTANCE" > "$TMP_SORTED_CONVERTED_IMPORTANCE"
 
     # clean instnatly
@@ -20,12 +21,13 @@ function sort_search(){
     TMP_TMP=$(mktemp)
     while IFS=':' read -r id file name importance due_date repeat tags status
     do
+        # convert back to importance string using the maps then append to temp file
         echo "$id:$file:$name:${REVERT_MAP[$importance]}:$due_date:$repeat:$tags:$status" >> $TMP_TMP
     done < "$TMP_SORTED_CONVERTED_IMPORTANCE"
 
     # clean instantly
     rm $TMP_SORTED_CONVERTED_IMPORTANCE
 
-    # make main (working) temp
+    # send the sort to the main (working) temp
     cat $TMP_TMP > $TMP && rm $TMP_TMP
 }
