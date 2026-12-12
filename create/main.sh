@@ -1,4 +1,4 @@
-function create() {
+function create_func() {
     # Auto-create file if it doesn't exist
     if [[ ! -f ${CREATE["file"]} ]]; then
         touch ${CREATE["file"]}

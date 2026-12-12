@@ -11,6 +11,7 @@
 # exit when we catch err (return blocks stop code execution)
 set -e
 
+# importing logic funcs
 source ./delete/main.sh
 source ./update/main.sh
 source ./create/main.sh
@@ -22,16 +23,18 @@ source ./tick/main.sh
 DATA_DIR=~/Desktop/shell-data
 ARCHIVE_PATH=~/Desktop/shell-data/archive/archive.txt
 
-# ensure the data dir exists before any command runs (same approach as the archive)
+# ensure the data dir always exists before any command runs (same approach as the archive)
 if [[ ! -d "$DATA_DIR" ]]; then
     mkdir "$DATA_DIR"
 fi
 
 # ========== GLOBAL HELPER FUNCTIONS ==========
 function raise_input_error(){
-    echo "Run '--help' to see all commands and their options."
+    # global helper
+    echo "run '--help' to see all commands and their options."
 }
 function calc_status(){
+    # global helper: calculates the 'status' field given correct positional args, rather than repeating logic
     local TODAY=$(date +%Y-%m-%d)
     local TOMORROW=$(date -v+1d +%Y-%m-%d)
     if [[ $1 < $TODAY ]]; then
@@ -54,7 +57,7 @@ function verify_importance(){
             array_ref["importance"]=$1
         ;;
         *)
-            echo "Error: --importance must be one of: low, medium, high."
+            echo "error. --importance must be one of: low, medium, high."
             raise_input_error
             return 1
         ;;
@@ -64,7 +67,7 @@ function verify_date(){
     local keyword=$1
     local -n array_ref=$2
     if [[ ${#keyword} -ne 10 ]] || (( 10#${keyword:8} > 31 )) 2>/dev/null || (( 10#${keyword:5:2} > 12 )) 2>/dev/null || [[ ! $(date -j -f "%Y-%m-%d" "$keyword" "+%Y-%m-%d" 2>/dev/null) == "$keyword" ]]; then
-        echo "Error: --date must be a real date in YYYY-MM-DD format (got '$keyword')."
+        echo "error. --date must be a real date in YYYY-MM-DD format."
         raise_input_error
         return 1
     else
@@ -79,7 +82,7 @@ function verify_repeat(){
             array_ref["repeat"]=$keyword
         ;;
         *)
-            echo "Error: --repeat must be one of: never, daily, weekly, monthly."
+            echo "error --repeat must be one of: never, daily, weekly, monthly."
             raise_input_error
             return 1
         ;;
@@ -90,8 +93,8 @@ function verify_id(){
     local -n array_ref=$2
 
     if ! grep -q ^$keyword: ${array_ref["file"]} 2>/dev/null; then
-        echo "Error: no task with id '$keyword' found."
-        echo "Check the id exists, and that --list comes BEFORE --id."
+        echo "error. No task with id '$keyword' found."
+        echo "check the id exists, and that --list COMES BEFORE --id."
         return 1
     else
         array_ref["id"]=$keyword
@@ -101,7 +104,7 @@ function verify_name(){
     local keyword=$1
     local -n arr_ref=$2
     if [[ $keyword == "" ]] || [[ $keyword == "--"* ]]; then
-        echo "Error: --name needs a value."
+        echo "error. --name needs a value."
         raise_input_error
         return 1
     else
@@ -113,7 +116,7 @@ function verify_tags(){
     local -n arr_ref=$2
     # ensureing the following is not another option
     if [[ $keyword == "--"* ]]; then
-        echo "Error: tags need a value."
+        echo "error. tags need valid value."
         raise_input_error
         return 1
     else
@@ -132,17 +135,17 @@ function verify_listfile_exist(){
             touch $ARCHIVE_PATH
             
             # say it is empty (cant be searched)
-            echo "Your archive is empty. Tick off some tasks to fill it."
+            echo "your archive is empty. Tick off some tasks to fill it, and then try again."
             return 1
         fi
         arr_dir["file"]=$ARCHIVE_PATH
     elif [[ ! -f  $DATA_DIR/$keyword ]] || [[ $keyword != *".txt" ]]; then
-        echo "Error: no list named '$keyword' found. List names end in .txt."
+        echo "error. no list named '$keyword' found. Ensure --list ends in .txt"
         raise_input_error
         return 1
     # make sure target file not empty
     elif [[ ! -s  $DATA_DIR/$keyword ]]; then
-        echo "List '$keyword' has no tasks yet."
+        echo "list '$keyword' is empty. Add tasks."
         return 1
     else
         arr_dir["file"]=$DATA_DIR/$keyword
@@ -190,11 +193,14 @@ declare -A SEARCH=(
 # ========== MAIN ==========
 case $1 in
     --create)
+        # note that each case follows a very similar patters of case -> verification -> populate associative array -> run function. 
+        
         # keep count of index, starting at 2
         arg_counter=2
         # for all commands after '--...'
         for i in "${@:2}"
         do
+            # if the iterated-on word is not an option, then we skip it and ++ to the counter, as we can only draw value from the users input when we hit an option
             if [[ "${i::2}" != "--"* ]]; then
                 arg_counter=$((arg_counter + 1))
                 continue
@@ -202,13 +208,15 @@ case $1 in
                 # increment arg counter to stay as the var ahead of i
                 arg_counter=$((arg_counter + 1))
                 
-                # now we have an option that states what the next value is
+                # now we have an option that states what the next value is (relative pairing)
                 keyword=$(echo ${@:$arg_counter} | cut -d' ' -f1 )
                 
-                # assign vars to assoc arrs after verification
+                # assign vars to assoc arrs after verifying that the input is valid
+                # using assoc arrs gives a great deal more flexibilty and forgiveness in typing the command
+                # it also allows for very concrete, easy to read verification
                 if [[ $i == "--list" ]];then
                     if [[ $keyword != *".txt" ]]; then
-                        echo "Error: list names must end in .txt (e.g. --list work.txt)."
+                        echo "error. --list must end in .txt"
                         raise_input_error
                         exit 1
                     else
@@ -238,7 +246,7 @@ case $1 in
             fi
         done
         # run create
-        create
+        create_func
     ;; 
     --delete)
         # keep count of index, starting at 2
@@ -260,7 +268,8 @@ case $1 in
                 fi
                 
                 if [[ $i == "--archive" ]]; then
-                    echo "Error: the archive is read-only."
+                    echo "error. archive is read-only, you can not run --delete on it."
+                    # hard stop (exit, rather than return, as not in function)
                     exit 1
                 fi
 
@@ -293,7 +302,8 @@ case $1 in
                 fi
 
                 if [[ $i == "--archive" ]]; then
-                    echo "Error: the archive is read-only."
+                    echo "error. the archive is read-only, you can not update it"
+                    # hard stop (exit as can only return from a function)
                     exit 1
                 fi
 
@@ -360,7 +370,7 @@ case $1 in
                             SEARCH["status"]=$keyword
                             ;;
                         *)
-                            echo "Error: --status must be one of: overdue, due, due_tomorrow, ok."
+                            echo "error. --status is literal and must be one of: 'overdue', 'due', 'due_tomorrow', 'ok'."
                             raise_input_error
                             exit 1
                         ;;
@@ -385,7 +395,7 @@ case $1 in
                             SEARCH["order_by"]=$keyword
                             ;;
                         *)
-                            echo "Error: --order_by only accepts 'importance'."
+                            echo "error. you can only --order_by 'importance'"
                             raise_input_error
                             exit 1
                         ;;
@@ -398,7 +408,7 @@ case $1 in
                             SEARCH["order"]=$keyword
                             ;;
                         *)
-                            echo "Error: --order must be 'ascending' or 'descending'."
+                            echo "error. --order is literal andmust be 'ascending' or 'descending'."
                             raise_input_error
                             exit 1
                         ;;
@@ -450,9 +460,9 @@ case $1 in
         echo   - '--tag'         Filter by a tag on the task.
         echo   - '--status'      Filter by task status, where "overdue" means the due date has been, "due" means it is due today, "due_tomorrow" meaning the task is due tomorrow, and "ok" meaning that the task is due after tomorrow.
         echo   - '--order_by'      Order results by importance. Ascending is the default. The only valid argument is "importance"
-        echo   - '--order'       Change the order to descending '(based on importance).' This must be passed last, and after --order_by
+        echo   - '--order'       Change the order to descending '(based on importance).' This must be passed last, and after '--order_by'
         echo ===============================================================================================================
-        echo '|  NOTE: When searching you must structure the query as: "cmd --search [FILTERS] [SORTING] [ORDER]" |'
+        echo '|  NOTE: When searching you must structure the query as: "cmd --search [FILTERS] [SORTING] [ORDER]"           |'
         echo '| For example, "cmd --search --list test.txt --tag work --status due --order_by importance --order descending"|'
         echo ===============================================================================================================
         echo
@@ -468,7 +478,7 @@ case $1 in
         # convert the passed command optoisn to an array to count
         cmd_options_array=( "${@:2}" )
         if [[ ${#cmd_options_array[@]} > 4 ]]; then
-            echo "Error: --tick only takes --list and --id."
+            echo "error. --tick only takes --list and --id."
             raise_input_error
             exit 1
         fi
@@ -496,7 +506,7 @@ case $1 in
         tick_func
     ;;
     *)
-        echo "Error: unknown or missing command '$1'."
+        echo "unknown or missing command"
         raise_input_error
         exit 1
     ;;
