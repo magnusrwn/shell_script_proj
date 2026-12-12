@@ -23,5 +23,7 @@ function tick_func(){
 
     # run delete to remove the row:quietly
     # DELETE is already populated
-    delete_func &>/dev/nul
+    delete_func &>/dev/null
+
+    echo Ticked task: "${DELETE['id']}"
 }

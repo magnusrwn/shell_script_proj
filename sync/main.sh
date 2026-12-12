@@ -35,8 +35,7 @@ function get_valid_date(){
 function sync_func(){
     # if there no lists in the data dir, error silently, echo, then return
     if [[ -z $(ls "$DATA_DIR"/*.txt 2>/dev/null) ]]; then
-        echo no lists have been created
-        raise_input_error
+        echo "no lists found. To create a new list run: --create --list <name>.txt --name <task>... etc"
         return 1
     fi
 

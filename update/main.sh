@@ -4,7 +4,6 @@ function update(){
     
     # GET OLD ROW
     local OLD_ROW=$(head -$SWITCH_LINE_NUMBER ${UPDATE["file"]}|tail -1)
-    echo TEMP: old row = $OLD_ROW
     IFS=':' read -r -a OLD_ROW_ARRAY <<< "$OLD_ROW"
     
     # iterate new VALUES
@@ -50,11 +49,11 @@ function update(){
     local rc=$?
     if [[ $rc -eq 0 ]]; then
         rm "$TMP"
-        echo succesfully edited task ${UPDATE["id"]}
+        echo "updated task ${UPDATE["id"]}."
         return 0
     else
         rm "$TMP"
-        echo failed to amend task
+        echo "error. Failed to update task ${UPDATE["id"]}."
         return 1
     fi
 

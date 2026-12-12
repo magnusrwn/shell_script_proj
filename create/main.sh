@@ -6,9 +6,9 @@ function create() {
 
     # ensure task name is handed before further
     if [[ ${CREATE["name"]} == "" ]]; then
+        echo "error. New tasks need a name. Use --name <name>."
+        echo "(the list '$(basename "${CREATE["file"]}")' has been created but remains empty.)"
         raise_input_error
-        echo new file created
-        echo ensure you have passed a name to your new task
         return 1
     fi
     # Generate next ID
@@ -30,15 +30,11 @@ function create() {
     # Write new task to file
     echo $NEW_OBJECT >> ${CREATE["file"]}
     if [[ $? -eq 0 ]]; then
-        echo added task
-        echo
-        echo details:
-        echo created in ${CREATE["file"]}
-        echo
+        # 'basename gets the file name from the path'
+        echo "added '${CREATE["name"]}' to $(basename "${CREATE["file"]}")."
         return 0
     else
-        raise_input_error
-        echo "Failed to add task."
+        echo "error. failed to add task."
         return 1
     fi
 }

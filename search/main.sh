@@ -10,12 +10,13 @@ function search_func() {
     if [[ ${SEARCH["file"]} != *".txt" ]]; then
         # efficiently checking if dir is empty (quicker than using ls)
         if ! compgen -G $DATA_DIR/ >/dev/null; then
-            echo "no todo lists found!"
+            echo "no todo lists found."
             return 1
         fi
 
         # read the files and put output to temp
-        for f in $(ls $DATA_DIR/*.txt) ;
+        # keep cmd silent
+        for f in $(ls $DATA_DIR/*.txt 2>/dev/null) ;
         do
             while IFS=':' read -r id file name importance due_date repeat tags status
             do
@@ -44,8 +45,7 @@ function search_func() {
 
     # statment for if nothing has been found
     if [[ ! -s "$TMP" ]]; then
-        echo "No matches found"
-        raise_input_error
+        echo "no matching tasks found."
         return 1
     fi
     
