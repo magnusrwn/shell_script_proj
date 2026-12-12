@@ -52,6 +52,8 @@ function search_func() {
     # while loop to read file, splitting at ":", avoid backslash
     while IFS=':' read -r id file name importance date repeat tags status
     do
+        # since --tick borrows some logic, make sure that when writing files to the archive (this is what happens when a task it ticked)
+        # it remains in data format, and not the printed format (which is seen ln:59)
         if [[ $1 == "tick_format" ]];then
             echo "$id:$file:$name:$importance:$date:$repeat:$tags:$status"
         else
