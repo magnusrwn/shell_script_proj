@@ -1,131 +1,67 @@
-function search() {
-    
-    # verification of >= 3 arguments
-    if [ "$#" -lt 3 ]; then
-        echo "Error: 3 arguments required"
-        return 1
-    fi
+# import the order/filter/sort functions
+source ./search/sort/main.sh
+source ./search/order/main.sh
+source ./search/filter/main.sh
 
-    # validating -l as first argument
-    if [ "$1" != "-l" ]; then
-        echo "Error: Expected -l followed by a list file."
-        return 1
-    fi
+function search_func() {
+    # make a temp file to store all the search output
+    TMP=$(mktemp)
 
-    # variables, simillair to version 1
-    local list_file="$DATA_DIR/$2"
-    local search_field="$3"
-
-
-    # if the file doesnt exist, return error
-    if [ ! -f "$list_file" ]; then
-        echo "Error: List does not exist."
-        return 1
-    fi
-
-    # checking if the file is empty
-    if [ ! -s "$list_file" ]; then
-        echo "No todos found in this list"
-        return 1
-    fi
-
-
-    # handling all logic for -all
-    if [[ "$search_field" == "-all" ]]; then
-
-        # verifying for all 3 arguments
-        if [ "$#" -ne 3 ]; then
-            echo "Error: enter 3 arguments"
+    if [[ ${SEARCH["file"]} != *".txt" ]]; then
+        # efficiently checking if dir is empty (quicker than using ls)
+        if ! compgen -G $DATA_DIR/ >/dev/null; then
+            echo "no todo lists found."
             return 1
         fi
 
-        while IFS=':' read -r id name importance due_date repeat tags
+        # read the files and put output to temp
+        # keep cmd silent
+        for f in $(ls $DATA_DIR/*.txt 2>/dev/null) ;
         do
-            echo "[$id] $name | $importance | $due_date | $repeat | $tags"
-
-        done < "$list_file"
-
-        return 0
+            while IFS=':' read -r id file name importance due_date repeat tags status
+            do
+                echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP
+            done < "$f"
+        done
     fi
 
-
-    # if not -all, ask for 4 arguments
-    if [ "$#" -ne 4 ]; then
-        echo "Error: enter 4 arguments."
-        return 1
+    # handling all logic for all todos from one file
+    # we know the file already exists if assigned
+    if [[ ${SEARCH["file"]} == *".txt" ]]; then
+        while IFS=':' read -r id file name importance due_date repeat tags status
+        do
+            echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP
+        done < "${SEARCH['file']}"
     fi
 
-    local keyword="$4"
+    # filter vars in the temp file
+    filter_search
 
-    # case statment, validation for variables containing relevent flags
-    case "$search_field" in
-        -id|-name|-tag)
-            ;;
-        *)
-            echo "Error: Invalid search field."
-            echo "Use -id, -name, -tag or -all."
-            return 1
-            ;;
-    esac
+    # handle sorting of vars
+    sort_search
 
-
-    # has a search been provided if not, error
-    if [ -z "$keyword" ]; then
-        echo "Error: Enter a search value."
-        return 1
-    fi
-
-
-    # local variables to tell us if there is something found and its a match
-    local found=0
-    local match=0
-    
-    # while loop to read file, splitting at ":", avoid backslash
-    while IFS=':' read -r id name importance due_date repeat tags
-    do
-        match=0
-        
-        # normalise seach field to lowercase
-        keyword_lower=$(echo $keyword | tr '[:upper:]' '[:lower:]')
-
-
-        # searching for each field, returning a match
-        case "$search_field" in
-            -id)
-                if [[ "$id" == "$keyword_lower" ]]; then
-                    match=1
-                fi
-                ;;
-
-            -name)
-                if [[ "$name" == "$keyword_lower" ]]; then
-                    match=1
-                fi
-                ;;
-
-            -tag)
-                if [[ "$tags" == *"$keyword_lower"* ]]; then
-                    match=1
-                fi
-                ;;
-
-        esac
-
-        # checking match and print the to do, returning as found
-        if [ "$match" -eq 1 ]; then
-            echo "[$id] $name | $importance | $due_date | $repeat | $tags"
-
-            found=1
-        fi
-
-    done < "$list_file"
+    # handle the order
+    order_search
 
     # statment for if nothing has been found
-    if [ "$found" -eq 0 ]; then
-        echo "No matches for '$keyword' using $search_field"
-        echo "Check input is valid"
+    if [[ ! -s "$TMP" ]]; then
+        echo "no matching tasks found."
         return 1
     fi
+    
+    # while loop to read file, splitting at ":", avoid backslash
+    while IFS=':' read -r id file name importance date repeat tags status
+    do
+        # since --tick borrows some logic, make sure that when writing files to the archive (this is what happens when a task it ticked)
+        # it remains in data format, and not the printed format (which is seen ln:59)
+        if [[ $1 == "tick_format" ]];then
+            echo "$id:$file:$name:$importance:$date:$repeat:$tags:$status"
+        else
+            echo "[$id] | $name | $importance | $date | $repeat | [$tags] | $status"
+        fi
+    done < "$TMP"
 
+    # clean the temp file
+    rm $TMP
     return 0
 }
