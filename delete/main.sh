@@ -4,7 +4,7 @@ function delete_func(){
     TMP=$(mktemp)
     # if the command is passed with both id and address, then find the item
     if [[ ${DELETE["id"]} ]] && [[ ${DELETE["file"]} ]]; then
-        # '|| true': grep exits 1 when no lines are left (last task removed), which set -e would treat as a crash
+        # '|| true': grep exits 1 when no lines are left (if file has one item), which set -e would treat as a crash
         grep -v "^${DELETE["id"]}:" ${DELETE["file"]} > $TMP || true
         cat $TMP > ${DELETE["file"]}
         echo "removed task ${DELETE["id"]} from $(basename "${DELETE["file"]}")."
