@@ -38,7 +38,7 @@
   - `--order_by`      Order results by importance. Ascending is the default. The only valid argument is "importance"
   - `--order`         Change the order to descending (based on importance). This must be passed last, and after `--order_by`
 
-  NOTE: When searching you must structure the query as: `cmd --search [FILTERS] [SORTSING] [ORDER]`
+  NOTE: When searching you must structure the query as: `cmd --search [FILTERS] [SORTING] [ORDER]`
   For example, `cmd --search --list test.txt --tag work --status due --order_by importance --order descending`
 
 `--tick`
@@ -49,7 +49,9 @@
 ---
 ---
 ---
-Copy below into a groff web reader to see the requested format.
+Copy below into a groff web reader to see the requested documentation format.
+---
+---
 ---
 .TH TODO_CRUD "Fri Dec 11"
 
