@@ -18,7 +18,7 @@ function tick_func(){
     # append it to other file, changing status to complete
     # ensure archive exists
     if [[ ! -f "$ARCHIVE_PATH" ]]; then
-        mkdir ~/Desktop/shell-data/archive/
+        mkdir -p ~/Desktop/shell-data/archive/
         touch $ARCHIVE_PATH
     fi
     echo $ARCHIVE_ROW >> $ARCHIVE_PATH

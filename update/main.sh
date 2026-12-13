@@ -22,7 +22,7 @@ function update(){
                 NEW_ROW+="${UPDATE["date"]}:"
 
                 # get status
-                local DATE_STATUS=(calc_status ${UPDATE["date"]})
+                local DATE_STATUS=$(calc_status ${UPDATE["date"]})
                 UPDATE["status"]=$DATE_STATUS
             fi
         # i = the correct key, in correct order

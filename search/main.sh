@@ -33,11 +33,11 @@ function search_func() {
     # filter vars in the temp file
     filter_search
 
-    # handle sorting of vars
-    sort_search
-
-    # handle the order
-    order_search
+    # handle sorting and order (only when --order_by is passed)
+    if [[ ${SEARCH["order_by"]} == "importance" ]]; then
+        sort_search
+        order_search
+    fi
 
     # statment for if nothing has been found
     if [[ ! -s "$TMP" ]]; then

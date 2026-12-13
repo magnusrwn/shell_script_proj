@@ -115,12 +115,13 @@ function verify_tags(){
     local keyword=$1
     local -n arr_ref=$2
     # ensureing the following is not another option
-    if [[ $keyword == "--"* ]]; then
-        echo "error. tags need valid value."
+    # also reject empty values and ':' (the field separator in list files)
+    if [[ $keyword == "" ]] || [[ $keyword == "--"* ]] || [[ $keyword == *":"* ]]; then
+        echo "error. tags need a valid value (no ':' allowed)."
         raise_input_error
         return 1
     else
-        arr_ref["tag"]=$keyword
+        arr_ref["tags"]=$keyword
     fi
 }
 function verify_listfile_exist(){
@@ -131,7 +132,7 @@ function verify_listfile_exist(){
     if [[ $command_string == *"--archive"* ]]; then
         # check if file exists at path, if not make it
         if [[ ! -f "$ARCHIVE_PATH" ]]; then
-            mkdir ~/Desktop/shell-data/archive/
+            mkdir -p ~/Desktop/shell-data/archive/
             touch $ARCHIVE_PATH
             
             # say it is empty (cant be searched)
@@ -181,9 +182,10 @@ declare -A SEARCH=(
     # "overdue", "ok", "due", "due_tomorrow"
     ["status"]=""
     # select files in given scope with only these x in them...
-    ["tag"]=""
+    ["tags"]=""
     ["name"]=""
     ["id"]=""
+    ["importance"]=""
     # "importance"
     ["order_by"]=""
     # "ascending", "descending"
@@ -387,6 +389,10 @@ case $1 in
 
                 if [[ $i == "--id" ]]; then
                     verify_id $keyword SEARCH
+                fi
+
+                if [[ $i == "--importance" ]]; then
+                    verify_importance "$keyword" SEARCH
                 fi
 
                 if [[ $i == "--order_by" ]]; then

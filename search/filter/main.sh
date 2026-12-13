@@ -17,14 +17,14 @@ function filter_search() {
     fi
 
     # tag
-    if [[ -n ${SEARCH["tag"]} ]]; then
+    if [[ -n ${SEARCH["tags"]} ]]; then
         # make a disposable temp to replace the old temp
         TMP_TMP=$(mktemp)
 
         # search lines and remove those which do not have the tag
         while IFS=':' read -r id file name importance due_date repeat tags status
         do
-            if [[ $tags == *${SEARCH["tag"]}* ]]; then
+            if [[ $tags == *${SEARCH["tags"]}* ]]; then
                 echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
             fi
         done < "$TMP"
@@ -57,6 +57,21 @@ function filter_search() {
         do
             # when hit, write to the temp
             if [[ $id == ${SEARCH["id"]} ]]; then
+                echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
+            fi
+        done < "$TMP"
+        # move the filtered data to the origional temp, and clean up behind
+        cat $TMP_TMP > $TMP && rm $TMP_TMP
+    fi
+
+    # importance
+    if [[ -n ${SEARCH["importance"]} ]]; then
+        # make a disposable temp to replace the old temp
+        TMP_TMP=$(mktemp)
+        # search lines and remove those which do not match the importance
+        while IFS=':' read -r id file name importance due_date repeat tags status
+        do
+            if [[ $importance == "${SEARCH["importance"]}" ]]; then
                 echo "$id:$file:$name:$importance:$due_date:$repeat:$tags:$status" >> $TMP_TMP
             fi
         done < "$TMP"
