@@ -7,13 +7,9 @@ function search_func() {
     # make a temp file to store all the search output
     TMP=$(mktemp)
 
+    # if the passed is not .txt, then assume all files are to be searched
     if [[ ${SEARCH["file"]} != *".txt" ]]; then
-        # efficiently checking if dir is empty (quicker than using ls)
-        if ! compgen -G $DATA_DIR/ >/dev/null; then
-            echo "no todo lists found."
-            return 1
-        fi
-
+        # we already know the data dir exists, so no need to verify that (todo.sh:27-29)
         # read the files and put output to temp
         # keep cmd silent
         for f in $(ls $DATA_DIR/*.txt 2>/dev/null) ;
